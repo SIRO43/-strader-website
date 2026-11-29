@@ -40,7 +40,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 20px}
 </section>
 <div class="tabs">
 <button class="tab active" data-tab="markets">Market watch</button>
-<button class="tab" data-tab="manual">Manual trade</button>
+<button class="tab" data-tab="manual">Trade</button>
 <button class="tab" data-tab="bot">Auto trader</button>
 <button class="tab" data-tab="account">Account</button>
 </div>
@@ -54,7 +54,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 20px}
 <div class="notice">Market prices will appear here after the Deriv API connection is implemented.</div>
 </section>
 <section id="manual" class="content panel">
-<h2>Manual demo trade</h2>
+<h2>Place a trade</h2>
 <div class="notice">DEMO ACCOUNT ONLY · Real-money accounts are not used by this trading panel. Review the quote before deciding whether to place a demo order.</div>
 <div class="row"><div><label for="symbol">Market</label><select id="symbol"><option value="R_10">Volatility 10 Index</option><option value="R_25">Volatility 25 Index</option><option value="R_50">Volatility 50 Index</option><option value="R_75">Volatility 75 Index</option><option value="R_100">Volatility 100 Index</option></select></div><div><label for="direction">Deriv contract type</label><select id="direction"><option value="CALL">Rise</option><option value="PUT">Fall</option><option value="DIGITOVER">Over</option><option value="DIGITUNDER">Under</option></select></div><div><label for="stake">Stake amount (USD)</label><input id="stake" type="number" min="0.35" max="10" step="0.01" value="1"></div><div><label for="duration">Duration (ticks)</label><input id="duration" type="number" min="1" max="10" step="1" value="5"></div><div id="barrierField" style="display:none"><label for="barrier">Prediction digit (0–9)</label><input id="barrier" type="number" min="0" max="9" step="1" value="5"></div><div id="growthField" style="display:none"><label for="growthRate">Accumulator growth rate</label><select id="growthRate"><option value="0.01">1%</option><option value="0.02">2%</option><option value="0.03" selected>3%</option><option value="0.04">4%</option><option value="0.05">5%</option></select></div></div>
 <button class="action" id="plan">Get demo quote</button>
