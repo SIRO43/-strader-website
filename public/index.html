@@ -285,9 +285,7 @@ document.getElementById('plan').addEventListener('click',async()=>{
     const marketName=document.querySelector('#symbol option:checked').textContent;
     const directionName=({CALL:'Rise',PUT:'Fall',DIGITOVER:'Over',DIGITUNDER:'Under',DIGITEVEN:'Even',DIGITODD:'Odd',DIGITMATCH:'Matches',DIGITDIFF:'Differs',ACCU:'Accumulator'})[demoQuoteDetails.direction]||demoQuoteDetails.direction;
     const freshPrice=Number(fresh.ask_price);
-    const confirmed=window.confirm('FRESH DERIV DEMO PRICE | '+marketName+' · '+directionName+' | Stake: $'+demoQuoteDetails.stake.toFixed(2)+' | '+demoQuoteDetails.duration+' ticks | Current purchase price: $'+freshPrice.toFixed(2)+' | Place this demo order now?');
-    if(!confirmed){demoTradeBusy=false;document.getElementById('buyDemo').disabled=false;setDemoMessage('Fresh price received. Purchase cancelled; no order was sent.');return}
-    setDemoMessage('Fresh price accepted. Sending the demo purchase to Deriv…');
+    setDemoMessage('Fresh price confirmed automatically after your click. Sending the demo purchase to Deriv…');
     demoTradeSocket.send(JSON.stringify({buy:fresh.id,price:freshPrice,req_id:74}));
     return;
    }
