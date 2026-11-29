@@ -292,10 +292,38 @@ document.getElementById('plan').addEventListener('click',async()=>{
     return;
    }
    if(message.req_id===74){
-    if(message.error){setDemoMessage('Demo purchase was rejected: '+message.error.message+'. No successful purchase was confirmed.');demoTradeBusy=false;document.getElementById('buyDemo').disabled=false;return}
+    if(message.error){
+     setDemoMessage('Demo purchase was rejected: '+message.error.message+'. Request a fresh quote to try again.');
+     demoTradeBusy=false;pendingDemoProposal=null;
+     document.getElementById('buyDemo').disabled=false;
+     document.getElementById('buyDemo').style.display='none';
+     document.getElementById('plan').disabled=false;
+     document.getElementById('plan').textContent='Get demo quote';
+     if(demoTradeTimeout){clearTimeout(demoTradeTimeout);demoTradeTimeout=null;}
+     return;
+    }
     const bought=message.buy||{};
-    if(!bought.contract_id){setDemoMessage('Deriv returned no contract ID. Check your demo portfolio before trying again.');demoTradeBusy=false;document.getElementById('buyDemo').disabled=false;return}
-    setDemoMessage('DEMO TRADE PLACED. Contract ID: '+bought.contract_id+'. Stake: 
+    if(!bought.contract_id){
+     setDemoMessage('Deriv returned no contract ID. Check your demo portfolio before trying again.');
+     demoTradeBusy=false;pendingDemoProposal=null;
+     document.getElementById('buyDemo').disabled=false;
+     document.getElementById('buyDemo').style.display='none';
+     document.getElementById('plan').disabled=false;
+     if(demoTradeTimeout){clearTimeout(demoTradeTimeout);demoTradeTimeout=null;}
+     return;
+    }
+    setDemoMessage('DEMO TRADE PLACED. Contract ID: '+bought.contract_id+'. Stake: $'+demoQuoteDetails.stake.toFixed(2)+'. You can place another demo trade now.');
+    const currentPositions=Number(document.getElementById('positionsMetric').textContent);
+    document.getElementById('positionsMetric').textContent=String((Number.isFinite(currentPositions)?currentPositions:0)+1);
+    document.getElementById('positionsNote').textContent='Demo contracts purchased this session.';
+    pendingDemoProposal=null;demoQuoteDetails=null;demoTradeBusy=false;
+    document.getElementById('buyDemo').disabled=false;
+    document.getElementById('buyDemo').style.display='none';
+    document.getElementById('plan').disabled=false;
+    document.getElementById('plan').textContent='Get demo quote';
+    if(demoTradeTimeout){clearTimeout(demoTradeTimeout);demoTradeTimeout=null;}
+    const completedSocket=demoTradeSocket;demoTradeSocket=null;
+    if(completedSocket){completedSocket.onclose=null;completedSocket.onerror=null;try{completedSocket.close();}catch(e){}}
    }
   };
   demoTradeSocket.onerror=()=>{setDemoMessage('The secure demo trading connection failed. Please try again.');};
@@ -314,39 +342,6 @@ document.getElementById('buyDemo').addEventListener('click',()=>{
  demoTradeSocket.send(JSON.stringify({proposal:1,amount:demoQuoteDetails.stake,basis:'stake',contract_type:demoQuoteDetails.direction,...proposalExtraParams(demoQuoteDetails.direction,demoQuoteDetails.barrier),currency:demoQuoteDetails.currency,duration:demoQuoteDetails.duration,duration_unit:'t',underlying_symbol:demoQuoteDetails.symbol,req_id:73}));
  if(demoTradeTimeout)clearTimeout(demoTradeTimeout);
  demoTradeTimeout=setTimeout(()=>{if(demoTradeBusy){demoTradeBusy=false;pendingDemoProposal=null;document.getElementById('buyDemo').style.display='none';document.getElementById('buyDemo').disabled=false;document.getElementById('plan').disabled=false;document.getElementById('plan').textContent='Get demo quote';setDemoMessage('No purchase confirmation arrived. Check your Deriv demo portfolio before submitting another order. If no contract appears, request a fresh quote and try again.');}demoTradeTimeout=null;},15000);
-});
-
-</script>
-</body>
-</html>+demoQuoteDetails.stake.toFixed(2)+'. You can request another quote and place the next demo trade.');
-    document.getElementById('buyDemo').style.display='none';
-    const currentPositions=Number(document.getElementById('positionsMetric').textContent);
-    document.getElementById('positionsMetric').textContent=String((Number.isFinite(currentPositions)?currentPositions:0)+1);
-    document.getElementById('positionsNote').textContent='Demo contract(s) purchased this session.';
-    pendingDemoProposal=null;demoQuoteDetails=null;demoTradeBusy=false;
-    if(demoTradeTimeout){clearTimeout(demoTradeTimeout);demoTradeTimeout=null;}
-    document.getElementById('buyDemo').disabled=false;
-    document.getElementById('plan').disabled=false;
-    document.getElementById('plan').textContent='Get demo quote';
-    const completedSocket=demoTradeSocket;demoTradeSocket=null;
-    if(completedSocket)try{completedSocket.close()}catch{}
-   }
-  };
-  demoTradeSocket.onerror=()=>{setDemoMessage('The secure demo trading connection failed. Please try again.');};
-  demoTradeSocket.onclose=()=>{if(!pendingDemoProposal&&!demoTradeBusy)return; if(!demoTradeBusy)setDemoMessage('The demo connection closed. Request a fresh quote.');};
- }catch(error){setDemoMessage('Demo quote error: '+error.message);}
- finally{quoteButton.disabled=false;quoteButton.textContent='Get demo quote';}
-});
-document.getElementById('buyDemo').addEventListener('click',()=>{
- if(demoTradeBusy)return;
- if(!pendingDemoProposal||!demoQuoteDetails){setDemoMessage('No active quote is ready. Request a new demo quote first.');return;}
- if(!demoTradeSocket||demoTradeSocket.readyState!==WebSocket.OPEN){setDemoMessage('The demo connection has closed. Request a fresh quote before placing an order.');resetDemoQuote();return;}
- const marketName=document.querySelector('#symbol option:checked').textContent;
- demoTradeBusy=true;
- document.getElementById('buyDemo').disabled=true;
- setDemoMessage('Refreshing the price with Deriv before purchase…');
- demoTradeSocket.send(JSON.stringify({proposal:1,amount:demoQuoteDetails.stake,basis:'stake',contract_type:demoQuoteDetails.direction,...proposalExtraParams(demoQuoteDetails.direction,demoQuoteDetails.barrier),currency:demoQuoteDetails.currency,duration:demoQuoteDetails.duration,duration_unit:'t',underlying_symbol:demoQuoteDetails.symbol,req_id:73}));
- setTimeout(()=>{if(demoTradeBusy){demoTradeBusy=false;document.getElementById('buyDemo').disabled=false;setDemoMessage('No fresh quote or purchase confirmation arrived. Check your Deriv demo portfolio before trying again; do not submit another order until you confirm whether one was placed.');}},15000);
 });
 
 </script>
