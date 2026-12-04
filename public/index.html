@@ -62,6 +62,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 20px}
 <button type="button" class="tab" data-tab="manual" onclick="straderShowTab('manual',this)">Trade</button>
 <button type="button" class="tab" data-tab="bot" onclick="straderShowTab('bot',this)">Auto trader</button>
 <button type="button" class="tab" data-tab="account" onclick="straderShowTab('account',this)">Account</button>
+<button type="button" class="tab" data-tab="admin" onclick="straderShowTab('admin',this)">Admin</button>
 </div>
 <script>
 function straderShowTab(id,button){
@@ -136,6 +137,30 @@ function straderShowTab(id,button){
 <a class="action" href="/auth/deriv" style="display:inline-block;text-decoration:none">Connect Deriv securely</a>
 <p class="muted" style="margin-top:18px">New to Deriv? Create your account through STRADER so your signup can be attributed to our Deriv partner account.</p>
 <a class="action" href="/auth/deriv/register" style="display:inline-block;text-decoration:none;background:#f4c66a;color:#07111f;margin-top:8px">Register with Deriv via STRADER</a>
+</section>
+<section id="admin" class="content panel">
+ <h2>Admin · STRADER markup earnings</h2>
+ <p class="muted">Private view of actual markup statistics reported by Deriv for your registered application. Values are not estimates.</p>
+ <label for="adminMarkupKey">Admin access key</label>
+ <input id="adminMarkupKey" type="password" autocomplete="off" placeholder="Enter your private admin key">
+ <div class="row">
+  <div><label for="markupDateFrom">From (UTC)</label><input id="markupDateFrom" type="date"></div>
+  <div><label for="markupDateTo">To (UTC)</label><input id="markupDateTo" type="date"></div>
+ </div>
+ <button class="action" id="loadMarkupStats" type="button">LOAD COMMISSION REPORT</button>
+ <div class="notice" id="markupStatus">Enter your admin key and select a reporting period.</div>
+ <div class="grid">
+  <div class="panel"><div class="muted">Total app markup earned</div><div class="metric" id="markupTotal">—</div></div>
+  <div class="panel"><div class="muted">Trading volume</div><div class="metric" id="markupVolume">—</div></div>
+  <div class="panel"><div class="muted">Total payout</div><div class="metric" id="markupPayout">—</div></div>
+ </div>
+ <div class="row">
+  <div class="panel"><div class="muted">Contracts</div><div class="metric" id="markupContracts">—</div></div>
+  <div class="panel"><div class="muted">Clients</div><div class="metric" id="markupClients">—</div></div>
+ </div>
+ <h3>Application breakdown</h3>
+ <div id="markupBreakdown" class="notice">No report loaded.</div>
+ <p class="muted">Deriv may exclude the most recent hour of activity. Amounts are reported in USD.</p>
 </section>
 </main>
 <footer>STRADER is an independent third-party project and is not affiliated with Deriv. Trading carries financial risk.</footer>
@@ -636,6 +661,55 @@ document.getElementById('botStart')?.addEventListener('click',()=>{
 });
 document.getElementById('botStop')?.addEventListener('click',()=>stopStraderBot('Stopped by trader. Any open contract will continue to settle.'));
 document.getElementById('accountType')?.addEventListener('change',()=>{if(straderBotRunning)stopStraderBot('Account changed. Restart the bot to confirm the account.');});
+
+function formatMarkupMoney(value){
+ const n=Number(value);
+ return Number.isFinite(n)?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n):'—';
+}
+(function initMarkupDates(){
+ const from=document.getElementById('markupDateFrom'),to=document.getElementById('markupDateTo');
+ if(!from||!to)return;
+ const now=new Date(),today=now.toISOString().slice(0,10);
+ from.value=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)).toISOString().slice(0,10);
+ to.value=today;
+})();
+document.getElementById('loadMarkupStats')?.addEventListener('click',async()=>{
+ const key=document.getElementById('adminMarkupKey').value;
+ const from=document.getElementById('markupDateFrom').value,to=document.getElementById('markupDateTo').value;
+ const status=document.getElementById('markupStatus'),button=document.getElementById('loadMarkupStats');
+ if(!key){status.textContent='Enter the private admin key first.';return;}
+ if(!from||!to||from>to){status.textContent='Choose a valid date range.';return;}
+ button.disabled=true;status.textContent='Requesting verified markup statistics from Deriv…';
+ try{
+  const response=await fetch('/api/admin/markup?date_from='+encodeURIComponent(from)+'&date_to='+encodeURIComponent(to),{headers:{'X-STRADER-ADMIN-KEY':key},cache:'no-store',credentials:'same-origin'});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.details||result.error||'Could not load the report.');
+  const d=result.data||{};
+  document.getElementById('markupTotal').textContent=formatMarkupMoney(d.total_app_markup_usd);
+  document.getElementById('markupVolume').textContent=formatMarkupMoney(d.total_volume_usd);
+  document.getElementById('markupPayout').textContent=formatMarkupMoney(d.total_payout_usd);
+  document.getElementById('markupContracts').textContent=Number(d.total_contract_count||0).toLocaleString();
+  document.getElementById('markupClients').textContent=Number(d.total_client_count||0).toLocaleString();
+  const host=document.getElementById('markupBreakdown');host.replaceChildren();
+  const rows=Array.isArray(d.breakdown)?d.breakdown:[];
+  if(!rows.length){host.textContent='Deriv returned no application breakdown for this period.';}
+  else{
+   const table=document.createElement('table');table.style.width='100%';table.style.borderCollapse='collapse';
+   const head=document.createElement('tr');
+   ['Application','Markup earned','Volume','Payout','Contracts','Clients'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.textAlign='left';th.style.padding='7px';head.appendChild(th);});
+   table.appendChild(head);
+   rows.forEach(item=>{
+    const tr=document.createElement('tr');
+    [item.app_id||'STRADER',formatMarkupMoney(item.app_markup_usd),formatMarkupMoney(item.volume_usd),formatMarkupMoney(item.payout_usd),Number(item.contract_count||0).toLocaleString(),Number(item.client_count||0).toLocaleString()].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.padding='7px';td.style.borderTop='1px solid var(--line)';tr.appendChild(td);});
+    table.appendChild(tr);
+   });
+   host.appendChild(table);
+  }
+  status.textContent='Report loaded from Deriv · '+from+' to '+to+' (UTC).';
+ }catch(error){
+  status.textContent=error.message+' If Deriv says permission denied, reconnect and approve application_read.';
+ }finally{button.disabled=false;}
+});
 </script>
 </body>
 </html>
