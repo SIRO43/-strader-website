@@ -101,16 +101,17 @@ function straderShowTab(id,button){
 </div>
 
 <div class="notice"></div>
-<div class="row"><div><label for="symbol">Market</label><select id="symbol"><option value="R_10">Volatility 10 Index</option><option value="R_25">Volatility 25 Index</option><option value="R_50">Volatility 50 Index</option><option value="R_75">Volatility 75 Index</option><option value="R_100">Volatility 100 Index</option></select></div><div><label for="direction">Deriv contract type</label><select id="direction"><option value="CALL">Rise</option><option value="PUT">Fall</option><option value="DIGITOVER">Over</option><option value="DIGITUNDER">Under</option></select></div><div><label for="stake">Stake amount (USD)</label><input id="stake" type="number" min="0.35" max="10" step="0.01" value="1"></div><div><label for="duration">Duration (ticks)</label><input id="duration" type="number" min="1" max="10" step="1" value="5"></div><div id="barrierField" style="display:none"><label for="barrier">Prediction digit (0–9)</label><input id="barrier" type="number" min="0" max="9" step="1" value="5"></div><div id="growthField" style="display:none"><label for="growthRate">Accumulator growth rate</label><select id="growthRate"><option value="0.01">1%</option><option value="0.02">2%</option><option value="0.03" selected>3%</option><option value="0.04">4%</option><option value="0.05">5%</option></select></div></div>
+<div class="row"><div><label for="accountType">Trading account</label><select id="accountType"><option value="demo" selected>Demo account · virtual funds</option><option value="real">Real account · real money</option></select></div><div><label for="symbol">Market</label><select id="symbol"><option value="R_10">Volatility 10 Index</option><option value="R_25">Volatility 25 Index</option><option value="R_50">Volatility 50 Index</option><option value="R_75">Volatility 75 Index</option><option value="R_100">Volatility 100 Index</option></select></div><div><label for="direction">Deriv contract type</label><select id="direction"><option value="CALL">Rise</option><option value="PUT">Fall</option><option value="DIGITOVER">Over</option><option value="DIGITUNDER">Under</option></select></div><div><label for="stake">Stake amount (USD)</label><input id="stake" type="number" min="0.35" max="10" step="0.01" value="1"></div><div><label for="duration">Duration (ticks)</label><input id="duration" type="number" min="1" max="10" step="1" value="5"></div><div id="barrierField" style="display:none"><label for="barrier">Prediction digit (0–9)</label><input id="barrier" type="number" min="0" max="9" step="1" value="5"></div><div id="growthField" style="display:none"><label for="growthRate">Accumulator growth rate</label><select id="growthRate"><option value="0.01">1%</option><option value="0.02">2%</option><option value="0.03" selected>3%</option><option value="0.04">4%</option><option value="0.05">5%</option></select></div></div>
 <button class="action buy-green" id="plan" type="button">BUY</button>
-<div class="notice" id="planresult">Choose a contract and tap BUY to request a live demo quote and place the trade.</div>
+<div class="notice" id="realRiskNotice">Demo is selected by default. Real trades use your actual Deriv balance and can lose money.</div>
+<div class="notice" id="planresult">Choose your account and contract, then tap BUY to place the trade.</div>
 <div class="panel" style="margin-top:16px;background:#0b1929">
  <h2>Trade profit / loss</h2>
  <div class="row">
   <div><div class="muted">Current trade profit / loss</div><div class="metric" id="tradeLivePnl">—</div></div>
   <div><div class="muted">Session closed profit / loss</div><div class="metric" id="tradeSessionPnl">0.00 USD</div></div>
  </div>
- <div class="muted" id="tradePnlStatus" style="margin-top:10px">Live result will appear after a demo trade is placed.</div>
+ <div class="muted" id="tradePnlStatus" style="margin-top:10px">Live result will appear after a trade is placed.</div>
 </div>
 </section>
 <section id="bot" class="content panel">
@@ -172,7 +173,7 @@ function renderVolatilityMarkets(markets, sourceLabel){
   row.append(name,symbol);
   marketList.appendChild(row);
  });
- if(notice)notice.textContent='Showing '+markets.length+' Volatility markets · '+sourceLabel+'. Choose a market in Trade to request a demo quote.';
+ if(notice)notice.textContent='Showing '+markets.length+' Volatility markets · '+sourceLabel+'. Choose a market in Trade to request a trade quote.';
 }
 function loadVolatilityMarkets(){
  renderVolatilityMarkets(volatilityFallback,'built-in list while live discovery loads');
@@ -437,6 +438,10 @@ function updateBarrierField(){
  document.getElementById('barrierField').style.display=['DIGITOVER','DIGITUNDER','DIGITMATCH','DIGITDIFF'].includes(direction)?'block':'none';
  document.getElementById('growthField').style.display=direction==='ACCU'?'block':'none';
 }
+document.getElementById('accountType').addEventListener('change',()=>{
+ const real=document.getElementById('accountType').value==='real';
+ document.getElementById('realRiskNotice').textContent=real?'REAL ACCOUNT SELECTED · Orders use your actual Deriv balance. Every order requires confirmation and can lose money.':'Demo is selected by default. Demo trades use virtual funds.';
+});
 document.getElementById('direction').addEventListener('change',()=>{updateBarrierField();updateTradeButton();});
 document.getElementById('symbol').addEventListener('change',loadDerivContractTypes);
 loadDerivContractTypes();
@@ -472,14 +477,18 @@ document.getElementById('plan').addEventListener('click',async()=>{
  }
  demoTradeBusy=true;button.disabled=true;
  demoTradeDetails={stake,duration,symbol,direction,barrier};
- setDemoMessage('Connecting to your Deriv demo account and requesting a live quote…');
+ setDemoMessage('Connecting to your Deriv selected account and requesting a live quote…');
  try{
-  const otpResponse=await fetch('/api/deriv/demo/otp',{method:'POST',cache:'no-store'});
-  const otpPayload=await otpResponse.json();
-  if(!otpResponse.ok||!otpPayload.url)throw new Error(otpPayload.details||otpPayload.error||'Could not connect to the demo account.');
-  if(!otpPayload.url.startsWith('wss://api.derivws.com/trading/v1/options/ws/demo?'))throw new Error('Safety check blocked a non-demo trading connection.');
-  if(demoTradeSocket)try{demoTradeSocket.close();}catch(e){}
-  demoTradeSocket=new WebSocket(otpPayload.url);
+  const accountType=document.getElementById('accountType').value;
+   if(accountType==='real'&&!window.confirm('REAL-MONEY TRADE\n\nThis order will use your actual Deriv balance. You can lose the full stake. Continue?')){finishDemoTrade('Real-money order cancelled. No trade was sent.');return;}
+   const otpResponse=await fetch('/api/deriv/trading/otp',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({account_type:accountType})});
+   const otpPayload=await otpResponse.json();
+   if(!otpResponse.ok||!otpPayload.url)throw new Error(otpPayload.details||otpPayload.error||'Could not connect to the selected Deriv account.');
+   const expectedPath=accountType==='real'?'/trading/v1/options/ws/real':'/trading/v1/options/ws/demo';
+   const returnedUrl=new URL(otpPayload.url);
+   if(returnedUrl.protocol!=='wss:'||returnedUrl.hostname!=='api.derivws.com'||returnedUrl.pathname!==expectedPath)throw new Error('Safety check blocked a trading connection that does not match the selected account type.');
+   if(demoTradeSocket)try{demoTradeSocket.close();}catch(e){}
+   demoTradeSocket=new WebSocket(otpPayload.url);
   demoTradeSocket.onopen=()=>{
    if(!demoTradeSocket||demoTradeSocket.readyState!==WebSocket.OPEN)return;
    demoTradeSocket.send(JSON.stringify({proposal:1,amount:stake,basis:'stake',contract_type:direction,...proposalExtraParams(direction,barrier),currency:otpPayload.currency||'USD',duration,duration_unit:'t',underlying_symbol:symbol,req_id:71}));
@@ -496,7 +505,7 @@ document.getElementById('plan').addEventListener('click',async()=>{
    if(message.req_id===73){
     const proposal=message.proposal;
     if(!proposal||!proposal.id||!Number.isFinite(Number(proposal.ask_price))){finishDemoTrade('Deriv did not return a usable current quote. No purchase was sent.');return;}
-    setDemoMessage('Current quote received. Placing your demo trade…');
+    setDemoMessage('Current quote received. Placing your trade…');
     demoTradeSocket.send(JSON.stringify({buy:proposal.id,price:Number(proposal.ask_price),req_id:74}));
     return;
    }
@@ -529,7 +538,7 @@ document.getElementById('plan').addEventListener('click',async()=>{
     const positions=document.getElementById('positionsMetric');
     const current=Number(positions.textContent);
     positions.textContent=String((Number.isFinite(current)?current:0)+1);
-    document.getElementById('positionsNote').textContent='Demo contracts purchased this session.';
+    document.getElementById('positionsNote').textContent='Contracts purchased this session.';
     const details=demoTradeDetails;
     activeDemoContractId=contractId;
     const livePnl=document.getElementById('tradeLivePnl');
@@ -538,7 +547,7 @@ document.getElementById('plan').addEventListener('click',async()=>{
     if(pnlStatus)pnlStatus.textContent='Tracking Deriv contract '+contractId+' · waiting for live profit/loss updates…';
     requestAccountRefresh();
     demoTradeSocket.send(JSON.stringify({proposal_open_contract:1,contract_id:contractId,subscribe:1,req_id:75}));
-    finishDemoTrade('DEMO TRADE PLACED · '+selectedContractName()+' · Stake '+(details?details.stake.toFixed(2):'—')+' · Contract '+contractId,true); demoTradeDetails=null;
+    finishDemoTrade('TRADE PLACED · '+selectedContractName()+' · Stake '+(details?details.stake.toFixed(2):'—')+' · Contract '+contractId,true); demoTradeDetails=null;
    }
   };
   demoTradeSocket.onerror=()=>finishDemoTrade('The secure demo trading connection failed. Please try BUY again.');
