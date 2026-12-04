@@ -22,8 +22,12 @@ async function challengeFor(verifier) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
   return b64url(new Uint8Array(digest));
 }
-function htmlPage(title, message) {
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title} | STRADER</title><body style="margin:0;background:#07111f;color:#f5f8fc;font:16px Arial;display:grid;min-height:100vh;place-items:center"><main style="max-width:560px;padding:32px;background:#101e30;border-radius:16px"><h1 style="color:#00d084">STRADER</h1><h2>${title}</h2><p>${message}</p><p><a style="color:#00d084" href="/">Return to STRADER</a></p></main></body></html>`;
+function htmlPage(title, message, redirect = false) {
+  const safeTitle = String(title).replace(/[&<>"]/g, "");
+  const safeMessage = String(message).replace(/[&<>"]/g, "");
+  const redirectScript = redirect ? "<meta http-equiv=\"refresh\" content=\"2;url=/\">" : "";
+  const redirectCode = redirect ? "<script>window.location.replace('/');</script>" : "";
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="theme-color" content="#07111f">${redirectScript}<title>${safeTitle} | STRADER</title></head><body style="margin:0;background:#07111f;color:#f5f8fc;font:16px Arial;display:grid;min-height:100vh;place-items:center"><main style="width:min(560px,calc(100% - 40px));padding:32px;background:#101e30;border-radius:16px"><h1 style="color:#00d084">STRADER</h1><h2>${safeTitle}</h2><p>${safeMessage}</p><p><a href="/" style="display:inline-block;color:#07111f;background:#00d084;padding:14px 20px;border-radius:8px;font-weight:bold;text-decoration:none">RETURN TO STRADER</a></p><p style="color:#9fb0c5;font-size:13px">If you are not redirected automatically, tap the button above.</p></main>${redirectCode}</body></html>`;
 }
 
 export default {
@@ -98,7 +102,7 @@ export default {
       const headers = new Headers({"Cache-Control":"no-store","Content-Type":"text/html; charset=utf-8"});
       headers.append("Set-Cookie", clearState);
       headers.append("Set-Cookie", tokenCookie);
-      return new Response(htmlPage("Deriv connected","Your Deriv authorization was received successfully. Live account information and trading features still need to be connected and tested."),{headers});
+      return new Response(htmlPage("Deriv connected","Your Deriv authorization was received successfully. Returning you to your STRADER dashboard…",true),{status:200,headers});
     }
 
     if (url.pathname === "/api/session" && request.method === "GET") {
