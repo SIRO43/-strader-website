@@ -127,7 +127,7 @@ export default {
       }
       const dateFrom = url.searchParams.get("date_from") || "";
       const dateTo = url.searchParams.get("date_to") || "";
-      const validDate = value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value+"T00:00:00Z")) && new Date(value+"T00:00:00Z").toISOString().slice(0,10) === value;
+      const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value+"T00:00:00Z")) && new Date(value+"T00:00:00Z").toISOString().slice(0,10) === value;
       if (!validDate(dateFrom) || !validDate(dateTo) || dateFrom > dateTo) {
         return Response.json({error:"invalid_date_range",details:"Choose a valid date range."},{status:400,headers:{"Cache-Control":"no-store"}});
       }
