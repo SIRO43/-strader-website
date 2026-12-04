@@ -25,8 +25,11 @@ input,select{width:100%;padding:12px;border-radius:8px;border:1px solid var(--li
 .action{margin-top:16px;padding:12px 16px;border:0;border-radius:8px;background:var(--green);color:#06150f;font-weight:bold;cursor:pointer}
 .action.buy-green{background:#00d084;color:#06150f}.action.buy-red{background:#e34b5b;color:#fff}.action:disabled{opacity:.65;cursor:wait}
 .notice{margin-top:14px;padding:13px;border-radius:9px;background:#17283b;color:#c5d4e5;font-size:13px;line-height:1.5}
-.market{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)}.market:last-child{border:0}
-.digit-panel{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}.digit-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.digit-cell{background:#f4f5f7;border:1px solid #dfe3e8;border-radius:10px;padding:10px;text-align:center;color:#20252b}.digit-number{font-size:19px;font-weight:800;background:#fff;border-radius:8px;padding:6px 0;color:#20252b}.digit-percent{font-size:13px;color:#858b93;margin:6px 0}.digit-cell.hot .digit-percent{color:#159b67}.digit-cell.cold .digit-percent{color:#df4b55}.digit-track{height:5px;background:#dce1e6;border-radius:5px;overflow:hidden}.digit-fill{height:100%;background:#159b67;width:0;border-radius:5px}.digit-cell.cold .digit-fill{background:#df4b55}.digit-cell.hot .digit-number{background:#fff;color:#159b67}.digit-cell.cold .digit-number{background:#fff;color:#df4b55}.digit-meta{margin-top:10px;color:var(--muted);font-size:12px}@media(max-width:420px){.digit-grid{gap:6px}.digit-cell{padding:8px 4px}}
+.market-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:180px;overflow-y:auto;padding:2px 4px 2px 0}
+.market{min-width:0;display:flex;flex-direction:column;gap:3px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font-size:12px;overflow-wrap:anywhere}
+.market span:last-child{font-size:10px}
+.digit-panel{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.digit-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.digit-cell{background:#f4f5f7;border:1px solid #dfe3e8;border-radius:10px;padding:10px;text-align:center;color:#20252b}.digit-number{font-size:19px;font-weight:800;background:#fff;border-radius:8px;padding:6px 0;color:#20252b}.digit-percent{font-size:13px;color:#858b93;margin:6px 0}.digit-cell.hot .digit-percent{color:#159b67}.digit-cell.cold .digit-percent{color:#df4b55}.digit-track{height:5px;background:#dce1e6;border-radius:5px;overflow:hidden}.digit-fill{height:100%;background:#159b67;width:0;border-radius:5px}.digit-cell.cold .digit-fill{background:#df4b55}.digit-cell.hot .digit-number{background:#fff;color:#159b67}.digit-cell.cold .digit-number{background:#fff;color:#df4b55}.digit-meta{margin-top:10px;color:var(--muted);font-size:12px}@media(max-width:720px){.market-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:150px}.digit-grid{gap:6px}}
+@media(max-width:420px){.digit-grid{gap:5px}.digit-cell{padding:7px 3px}.digit-number{font-size:17px}}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 20px}
 @media(max-width:720px){.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}header{padding:16px 20px}.welcome h1{font-size:25px}}
 </style>
@@ -54,12 +57,14 @@ function straderShowTab(id,button){
 </script>
 <section id="markets" class="content active panel">
 <h2>Market watch</h2>
-<div class="market"><span>Volatility 10 Index</span><span class="muted">Live data unavailable</span></div>
-<div class="market"><span>Volatility 25 Index</span><span class="muted">Live data unavailable</span></div>
-<div class="market"><span>Volatility 50 Index</span><span class="muted">Live data unavailable</span></div>
-<div class="market"><span>Volatility 75 Index</span><span class="muted">Live data unavailable</span></div>
-<div class="market"><span>Volatility 100 Index</span><span class="muted">Live data unavailable</span></div>
-<div class="notice">Market prices will appear here after the Deriv API connection is implemented.</div>
+<div class="market-list" id="marketList">
+<div class="market"><span>Volatility 10 Index</span><span class="muted">R_10</span></div>
+<div class="market"><span>Volatility 25 Index</span><span class="muted">R_25</span></div>
+<div class="market"><span>Volatility 50 Index</span><span class="muted">R_50</span></div>
+<div class="market"><span>Volatility 75 Index</span><span class="muted">R_75</span></div>
+<div class="market"><span>Volatility 100 Index</span><span class="muted">R_100</span></div>
+</div>
+<div class="notice" id="marketNotice">Market prices will appear here after the Deriv API connection is implemented.</div>
 <div class="digit-panel">
  <h2>Last Digit Statistics</h2>
  <p class="muted" id="digitMarketLabel">Selected market · last 1,000 ticks</p>
@@ -133,7 +138,8 @@ const volatilityFallback = [
 function renderVolatilityMarkets(markets, sourceLabel){
  const select=document.getElementById('symbol');
  const marketPanel=document.getElementById('markets');
- if(!select||!marketPanel||!markets.length)return;
+ const marketList=document.getElementById('marketList');
+ if(!select||!marketPanel||!marketList||!markets.length)return;
  const previous=select.value;
  select.replaceChildren();
  markets.forEach(market=>{
@@ -142,16 +148,16 @@ function renderVolatilityMarkets(markets, sourceLabel){
   select.appendChild(option);
  });
  if(markets.some(m=>m.symbol===previous))select.value=previous;
- marketPanel.querySelectorAll('.market').forEach(row=>row.remove());
- const notice=marketPanel.querySelector('.notice');
+ marketList.replaceChildren();
+ const notice=document.getElementById('marketNotice');
  markets.forEach(market=>{
   const row=document.createElement('div');row.className='market';
   const name=document.createElement('span');name.textContent=market.name;
   const symbol=document.createElement('span');symbol.className='muted';symbol.textContent=market.symbol;
   row.append(name,symbol);
-  marketPanel.insertBefore(row,notice||null);
+  marketList.appendChild(row);
  });
- if(notice)notice.textContent='Showing '+markets.length+' Volatility markets · '+sourceLabel+'. Select a market in Manual Trade to request a demo quote.';
+ if(notice)notice.textContent='Showing '+markets.length+' Volatility markets · '+sourceLabel+'. Choose a market in Trade to request a demo quote.';
 }
 function loadVolatilityMarkets(){
  renderVolatilityMarkets(volatilityFallback,'built-in list while live discovery loads');
