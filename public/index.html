@@ -62,7 +62,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 20px}
 <button type="button" class="tab" data-tab="manual" onclick="straderShowTab('manual',this)">Trade</button>
 <button type="button" class="tab" data-tab="bot" onclick="straderShowTab('bot',this)">Auto trader</button>
 <button type="button" class="tab" data-tab="account" onclick="straderShowTab('account',this)">Account</button>
-<button type="button" class="tab" data-tab="admin" onclick="straderShowTab('admin',this)">Admin</button>
+<button type="button" class="tab" data-tab="admin" id="adminTabButton" style="display:none" onclick="straderShowTab('admin',this)">Admin</button>
 </div>
 <script>
 function straderShowTab(id,button){
@@ -138,7 +138,7 @@ function straderShowTab(id,button){
 <p class="muted" style="margin-top:18px">New to Deriv? Create your account through STRADER so your signup can be attributed to our Deriv partner account.</p>
 <a class="action" href="/auth/deriv/register" style="display:inline-block;text-decoration:none;background:#f4c66a;color:#07111f;margin-top:8px">Register with Deriv via STRADER</a>
 </section>
-<section id="admin" class="content panel">
+<section id="admin" class="content panel" style="display:none">
  <h2>Admin · STRADER markup earnings</h2>
  <p class="muted">Private view of actual markup statistics reported by Deriv for your registered application. Values are not estimates.</p>
  <label for="adminMarkupKey">Admin access key</label>
@@ -163,7 +163,7 @@ function straderShowTab(id,button){
  <p class="muted">Deriv may exclude the most recent hour of activity. Amounts are reported in USD.</p>
 </section>
 </main>
-<footer>STRADER is an independent third-party project and is not affiliated with Deriv. Trading carries financial risk.</footer>
+<footer>STRADER is an independent third-party project and is not affiliated with Deriv. Trading carries financial risk. <button type="button" id="adminAccessLink" style="background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;margin-left:8px">Admin access</button></footer>
 <script>
 const volatilityFallback = [
  {symbol:'R_10',name:'Volatility 10 Index'},
@@ -673,6 +673,22 @@ function formatMarkupMoney(value){
  from.value=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)).toISOString().slice(0,10);
  to.value=today;
 })();
+document.getElementById('adminAccessLink')?.addEventListener('click',async()=>{
+ const key=prompt('Enter your private STRADER administrator key:');
+ if(key===null||!key.trim())return;
+ try{
+  const response=await fetch('/api/admin/verify',{headers:{'X-STRADER-ADMIN-KEY':key},cache:'no-store',credentials:'same-origin'});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error==='admin_access_denied'?'Administrator key was not accepted.':result.error==='admin_not_configured'?'Admin access is not configured in Cloudflare.':'Please connect your Deriv account first.');
+  window.straderAdminKey=key;
+  document.getElementById('adminMarkupKey').value=key;
+  document.getElementById('adminTabButton').style.display='';
+  document.getElementById('admin').style.display='';
+  straderShowTab('admin',document.getElementById('adminTabButton'));
+  document.getElementById('markupStatus').textContent='Administrator access verified. Select dates and load your commission report.';
+ }catch(error){alert(error.message||'Administrator verification failed.');}
+});
+
 document.getElementById('loadMarkupStats')?.addEventListener('click',async()=>{
  const key=document.getElementById('adminMarkupKey').value;
  const from=document.getElementById('markupDateFrom').value,to=document.getElementById('markupDateTo').value;
