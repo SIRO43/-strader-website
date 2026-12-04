@@ -122,6 +122,17 @@ export default {
       return Response.json({authenticated:!!token,provider:token?"Deriv":null},{headers:{"Cache-Control":"no-store"}});
     }
 
+    if (url.pathname === "/api/admin/verify" && request.method === "GET") {
+      const token = cookieValue(request,"strader_session");
+      if (!token) return Response.json({error:"not_authenticated"},{status:401,headers:{"Cache-Control":"no-store"}});
+      if (!env.STRADER_ADMIN_KEY) return Response.json({error:"admin_not_configured"},{status:503,headers:{"Cache-Control":"no-store"}});
+      const suppliedKey = request.headers.get("X-STRADER-ADMIN-KEY") || "";
+      if (suppliedKey.length !== env.STRADER_ADMIN_KEY.length || suppliedKey !== env.STRADER_ADMIN_KEY) {
+        return Response.json({error:"admin_access_denied"},{status:403,headers:{"Cache-Control":"no-store"}});
+      }
+      return Response.json({authorized:true},{headers:{"Cache-Control":"no-store"}});
+    }
+
     if (url.pathname === "/api/admin/markup" && request.method === "GET") {
       const token = cookieValue(request,"strader_session");
       if (!token) return Response.json({error:"not_authenticated"},{status:401,headers:{"Cache-Control":"no-store"}});
