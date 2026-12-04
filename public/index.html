@@ -311,6 +311,7 @@ function connectDigitStats(){
   if(data.msg_type==='tick'&&data.tick&&data.tick.quote!==undefined){
    digitPipSize=Number(data.tick.pip_size)||digitPipSize;
    recordPriceTick(data.tick.quote,digitPipSize);
+   straderBotLastTickAt=Date.now();
    evaluateStraderBot(Number(data.tick.quote));
    const digit=digitFromQuote(data.tick.quote,digitPipSize);
    if(digit!==null){
@@ -457,7 +458,7 @@ let demoTradeTimeout=null;
 let demoTradeDetails=null;
 let demoSessionProfit=0;
 let activeDemoContractId=null;
-let straderBotRunning=false,straderBotPending=false,straderBotTrades=0,straderBotProfit=0,straderBotLastSpread=null;
+let straderBotRunning=false,straderBotPending=false,straderBotTrades=0,straderBotProfit=0,straderBotLastSpread=null,straderBotLastTickAt=0;
 function setDemoMessage(message){document.getElementById('planresult').textContent=message;}
 function setStraderBotStatus(status,detail){
  const s=document.getElementById('botStatus'),d=document.getElementById('botSignal');if(s)s.textContent=status;if(detail&&d)d.textContent=detail;
@@ -466,6 +467,7 @@ function setStraderBotStatus(status,detail){
 function stopStraderBot(reason){straderBotRunning=false;setStraderBotStatus('Stopped',reason||'Stopped. Any open contract will settle.');}
 function evaluateStraderBot(){
  if(!straderBotRunning||straderBotPending||demoTradeBusy||activeDemoContractId)return;
+ if(!straderBotLastTickAt||Date.now()-straderBotLastTickAt>5000){setStraderBotStatus('Running · waiting for live tick','No fresh Deriv tick received. The bot will place no order until live market data resumes.');return;}
  const loss=Number(document.getElementById('maxloss').value),limit=Number(document.getElementById('botMaxTrades').value);
  if(straderBotProfit<=-loss){stopStraderBot('Maximum session loss reached.');return;}if(straderBotTrades>=limit){stopStraderBot('Maximum trade count reached.');return;}
  let direction=document.getElementById('direction').value;
