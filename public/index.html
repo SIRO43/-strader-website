@@ -26,6 +26,7 @@ input,select{width:100%;padding:12px;border-radius:8px;border:1px solid var(--li
 .action.buy-green{background:#00d084;color:#06150f}.action.buy-red{background:#e34b5b;color:#fff}.action:disabled{opacity:.65;cursor:wait}
 .notice{margin-top:14px;padding:13px;border-radius:9px;background:#17283b;color:#c5d4e5;font-size:13px;line-height:1.5}
 .market{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)}.market:last-child{border:0}
+.digit-panel{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}.digit-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.digit-cell{background:#0b1929;border:1px solid var(--line);border-radius:9px;padding:10px;text-align:center}.digit-number{font-size:19px;font-weight:800}.digit-percent{font-size:14px;color:var(--green);margin:5px 0}.digit-track{height:5px;background:#26394d;border-radius:5px;overflow:hidden}.digit-fill{height:100%;background:var(--green);width:0}.digit-meta{margin-top:10px;color:var(--muted);font-size:12px}@media(max-width:420px){.digit-grid{gap:6px}.digit-cell{padding:8px 4px}}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 20px}
 @media(max-width:720px){.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}header{padding:16px 20px}.welcome h1{font-size:25px}}
 </style>
@@ -59,6 +60,23 @@ function straderShowTab(id,button){
 <div class="market"><span>Volatility 75 Index</span><span class="muted">Live data unavailable</span></div>
 <div class="market"><span>Volatility 100 Index</span><span class="muted">Live data unavailable</span></div>
 <div class="notice">Market prices will appear here after the Deriv API connection is implemented.</div>
+<div class="digit-panel">
+ <h2>Last Digit Statistics</h2>
+ <p class="muted" id="digitMarketLabel">Selected market · last 100 ticks</p>
+ <div class="digit-grid" id="digitGrid">
+  <div class="digit-cell"><div class="digit-number">0</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
+  <div class="digit-cell"><div class="digit-number">1</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
+  <div class="digit-cell"><div class="digit-number">2</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
+  <div class="digit-cell"><div class="digit-number">3</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
+  <div class="digit-cell"><div class="digit-number">4</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
+  <div class="digit-cell"><div class="digit-number">5</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
+  <div class="digit-cell"><div class="digit-number">6</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
+  <div class="digit-cell"><div class="digit-number">7</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
+  <div class="digit-cell"><div class="digit-number">8</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
+  <div class="digit-cell"><div class="digit-number">9</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
+ </div>
+ <div class="digit-meta" id="digitStatus">Connecting to live Deriv tick data…</div>
+</div>
 </section>
 <section id="manual" class="content panel">
 <h2>Place a trade</h2>
@@ -150,6 +168,66 @@ function loadVolatilityMarkets(){
  socket.onclose=()=>clearTimeout(timeout);
 }
 loadVolatilityMarkets();
+
+let digitSocket=null;
+let digitSamples=[];
+let digitPipSize=2;
+function digitFromQuote(quote,pipSize){
+ const value=Number(quote);
+ if(!Number.isFinite(value))return null;
+ const fixed=value.toFixed(Math.max(0,Math.min(10,Number(pipSize)||0)));
+ const last=fixed.replace(/\\D/g,'').slice(-1);
+ return last===''?null:Number(last);
+}
+function renderDigitStats(){
+ const grid=document.getElementById('digitGrid');
+ if(!grid)return;
+ const counts=Array(10).fill(0);
+ digitSamples.forEach(d=>{if(Number.isInteger(d)&&d>=0&&d<=9)counts[d]++;});
+ const total=digitSamples.length;
+ grid.innerHTML=counts.map((count,d)=>{
+  const pct=total?count/total*100:0;
+  return '<div class="digit-cell"><div class="digit-number">'+d+'</div><div class="digit-percent">'+(total?pct.toFixed(1):'—')+'%</div><div class="digit-track"><div class="digit-fill" style="width:'+pct+'%"></div></div></div>';
+ }).join('');
+ const label=document.getElementById('digitMarketLabel');
+ if(label)label.textContent=(document.getElementById('symbol')?.selectedOptions[0]?.textContent||'Selected market')+' · last 100 ticks';
+ const status=document.getElementById('digitStatus');
+ if(status)status.textContent=total+' of 100 recent ticks counted · percentages update with each new tick';
+}
+function connectDigitStats(){
+ const symbol=document.getElementById('symbol')?.value;
+ if(!symbol)return;
+ if(digitSocket){try{digitSocket.close()}catch(e){}}
+ digitSamples=[];
+ renderDigitStats();
+ const status=document.getElementById('digitStatus');
+ if(status)status.textContent='Loading recent ticks for '+symbol+'…';
+ let socket;
+ try{socket=new WebSocket('wss://api.derivws.com/trading/v1/options/ws/public');digitSocket=socket;}
+ catch(e){if(status)status.textContent='Could not connect to Deriv market data.';return;}
+ socket.onopen=()=>socket.send(JSON.stringify({ticks_history:symbol,count:100,end:'latest',style:'ticks',req_id:601}));
+ socket.onmessage=(event)=>{
+  let data;try{data=JSON.parse(event.data)}catch(e){return;}
+  if(data.error){if(status)status.textContent='Deriv data unavailable: '+data.error.message;return;}
+  if(data.msg_type==='history'&&data.history){
+   digitPipSize=Number(data.pip_size)||2;
+   const prices=Array.isArray(data.history.prices)?data.history.prices:[];
+   digitSamples=prices.slice(-100).map(price=>digitFromQuote(price,digitPipSize)).filter(d=>d!==null);
+   renderDigitStats();
+   socket.send(JSON.stringify({ticks:symbol,subscribe:1,req_id:602}));
+   return;
+  }
+  if(data.msg_type==='tick'&&data.tick&&data.tick.quote!==undefined){
+   digitPipSize=Number(data.tick.pip_size)||digitPipSize;
+   const digit=digitFromQuote(data.tick.quote,digitPipSize);
+   if(digit!==null){digitSamples.push(digit);if(digitSamples.length>100)digitSamples.shift();renderDigitStats();}
+  }
+ };
+ socket.onerror=()=>{if(status)status.textContent='Live digit feed connection failed.';};
+ socket.onclose=()=>{if(digitSocket===socket&&status&&digitSamples.length===0)status.textContent='Digit feed disconnected. Change market to reconnect.';};
+}
+document.getElementById('symbol')?.addEventListener('change',connectDigitStats);
+connectDigitStats();
 
 let accountDataSocket=null;
 function requestAccountRefresh(){
