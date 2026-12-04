@@ -147,6 +147,15 @@ function loadVolatilityMarkets(){
 }
 loadVolatilityMarkets();
 
+let accountDataSocket=null;
+function requestAccountRefresh(){
+ if(accountDataSocket&&accountDataSocket.readyState===WebSocket.OPEN){
+  accountDataSocket.send(JSON.stringify({balance:1,req_id:3}));
+  accountDataSocket.send(JSON.stringify({portfolio:1,req_id:4}));
+ }else{
+  loadDerivAccount();
+ }
+}
 async function loadDerivAccount(){
  const status=document.getElementById('connectionMetric');
  const statusNote=document.getElementById('connectionNote');
@@ -173,7 +182,9 @@ async function loadDerivAccount(){
   const otpPayload=await otpResponse.json();
   if(!otpResponse.ok||!otpPayload.data||!otpPayload.data.url)throw new Error((otpPayload.errors&&otpPayload.errors[0]&&otpPayload.errors[0].message)||otpPayload.error||'Could not open the secure Deriv account connection');
   statusNote.textContent='Connected to '+(account.account_type||'Deriv')+' account '+(account.account_id||'');
+  if(accountDataSocket){try{accountDataSocket.close()}catch(e){}}
   const socket=new WebSocket(otpPayload.data.url);
+  accountDataSocket=socket;
   socket.onopen=()=>{
    socket.send(JSON.stringify({balance:1,subscribe:1,req_id:1}));
    socket.send(JSON.stringify({portfolio:1,req_id:2}));
@@ -193,7 +204,7 @@ async function loadDerivAccount(){
    }
   };
   socket.onerror=()=>{statusNote.textContent='Account stream could not be opened. Please reconnect Deriv.'};
-  socket.onclose=()=>{if(positions.textContent==='—')positionsNote.textContent='Account stream closed';};
+  socket.onclose=()=>{if(accountDataSocket===socket)accountDataSocket=null;if(positions.textContent==='—')positionsNote.textContent='Account stream closed';};
  }catch(error){
   status.textContent='Authorized';status.style.color='#00d084';
   statusNote.textContent='Account data unavailable: '+error.message;
@@ -304,7 +315,20 @@ document.getElementById('plan').addEventListener('click',async()=>{
     positions.textContent=String((Number.isFinite(current)?current:0)+1);
     document.getElementById('positionsNote').textContent='Demo contracts purchased this session.';
     const details=demoTradeDetails;
-    finishDemoTrade('DEMO TRADE PLACED · '+selectedContractName()+' · Stake $'+details.stake.toFixed(2)+' · Contract ID: '+contractId+'. You can place another trade now.');
+    requestAccountRefresh();
+    finishDemoTrade('DEMO TRADE PLACED · '+selectedContractName()+' · Stake 
+   }
+  };
+  demoTradeSocket.onerror=()=>finishDemoTrade('The secure demo trading connection failed. Please try BUY again.');
+  demoTradeSocket.onclose=()=>{if(demoTradeBusy)finishDemoTrade('The demo connection closed before completion. Check your Deriv demo portfolio before retrying.');};
+  if(demoTradeTimeout)clearTimeout(demoTradeTimeout);
+  demoTradeTimeout=setTimeout(()=>{if(demoTradeBusy)finishDemoTrade('No purchase response arrived. Check your Deriv demo portfolio before trying again.');},20000);
+ }catch(error){finishDemoTrade('Demo trade error: '+error.message);}
+});
+
+</script>
+</body>
+</html>+details.stake.toFixed(2)+' · Contract ID: '+contractId+'. Updating account balance…');
    }
   };
   demoTradeSocket.onerror=()=>finishDemoTrade('The secure demo trading connection failed. Please try BUY again.');
