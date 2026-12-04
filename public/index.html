@@ -483,7 +483,7 @@ function updateBarrierField(){
 document.getElementById('accountType').addEventListener('change',()=>{
  const real=document.getElementById('accountType').value==='real';
  setDashboardAccount(real?'real':'demo');
- document.getElementById('realRiskNotice').textContent=real?'REAL ACCOUNT SELECTED · Orders use your actual Deriv balance. Every order requires confirmation and can lose money.':'Demo is selected by default. Demo trades use virtual funds.';
+ document.getElementById('realRiskNotice').textContent=real?'REAL ACCOUNT SELECTED · Orders execute on your Deriv real balance and can lose money.':'DEMO ACCOUNT SELECTED · Orders use virtual funds.';
 });
 document.getElementById('direction').addEventListener('change',()=>{updateBarrierField();updateTradeButton();});
 document.getElementById('symbol').addEventListener('change',loadDerivContractTypes);
@@ -534,21 +534,14 @@ document.getElementById('plan').addEventListener('click',async()=>{
    demoTradeSocket=new WebSocket(otpPayload.url);
   demoTradeSocket.onopen=()=>{
    if(!demoTradeSocket||demoTradeSocket.readyState!==WebSocket.OPEN)return;
-   demoTradeSocket.send(JSON.stringify({proposal:1,amount:stake,basis:'stake',contract_type:direction,...proposalExtraParams(direction,barrier),currency:otpPayload.currency||'USD',duration,duration_unit:'t',underlying_symbol:symbol,req_id:71}));
+   demoTradeSocket.send(JSON.stringify({proposal:1,amount:stake,basis:'stake',contract_type:direction,...proposalExtraParams(direction,barrier),currency:otpPayload.currency||'USD',duration,duration_unit:'t',underlying_symbol:symbol,req_id:73}));
   };
   demoTradeSocket.onmessage=(event)=>{
    let message;try{message=JSON.parse(event.data)}catch(e){return}
    if(message.error){finishDemoTrade('Deriv rejected the request: '+message.error.message+'. You can try BUY again.');return;}
-   if(message.req_id===71){
-    if(!message.proposal||!message.proposal.id){finishDemoTrade('Deriv did not return a valid quote. Please try BUY again.');return;}
-    setDemoMessage('Quote received. Checking the latest price before purchase…');
-    demoTradeSocket.send(JSON.stringify({proposal:1,amount:stake,basis:'stake',contract_type:direction,...proposalExtraParams(direction,barrier),currency:otpPayload.currency||'USD',duration,duration_unit:'t',underlying_symbol:symbol,req_id:73}));
-    return;
-   }
    if(message.req_id===73){
     const proposal=message.proposal;
     if(!proposal||!proposal.id||!Number.isFinite(Number(proposal.ask_price))){finishDemoTrade('Deriv did not return a usable current quote. No purchase was sent.');return;}
-    setDemoMessage('Current quote received. Placing your trade…');
     demoTradeSocket.send(JSON.stringify({buy:proposal.id,price:Number(proposal.ask_price),req_id:74}));
     return;
    }
