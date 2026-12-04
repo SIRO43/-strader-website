@@ -95,7 +95,7 @@ export default {
       }
       const maxAge = Math.max(60,Math.min(Number(tokenResponse.expires_in)||3600,2592000));
       const tokenCookie = `strader_session=${tokenResponse.access_token}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
-      const headers = new Headers({"Cache-Control":"no-store"});
+      const headers = new Headers({"Cache-Control":"no-store","Content-Type":"text/html; charset=utf-8"});
       headers.append("Set-Cookie", clearState);
       headers.append("Set-Cookie", tokenCookie);
       return new Response(htmlPage("Deriv connected","Your Deriv authorization was received successfully. Live account information and trading features still need to be connected and tested."),{headers});
