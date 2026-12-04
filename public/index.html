@@ -26,7 +26,7 @@ input,select{width:100%;padding:12px;border-radius:8px;border:1px solid var(--li
 .action.buy-green{background:#00d084;color:#06150f}.action.buy-red{background:#e34b5b;color:#fff}.action:disabled{opacity:.65;cursor:wait}
 .notice{margin-top:14px;padding:13px;border-radius:9px;background:#17283b;color:#c5d4e5;font-size:13px;line-height:1.5}
 .market{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)}.market:last-child{border:0}
-.digit-panel{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}.digit-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.digit-cell{background:#0b1929;border:1px solid var(--line);border-radius:9px;padding:10px;text-align:center}.digit-number{font-size:19px;font-weight:800}.digit-percent{font-size:14px;color:var(--green);margin:5px 0}.digit-track{height:5px;background:#26394d;border-radius:5px;overflow:hidden}.digit-fill{height:100%;background:var(--green);width:0}.digit-meta{margin-top:10px;color:var(--muted);font-size:12px}@media(max-width:420px){.digit-grid{gap:6px}.digit-cell{padding:8px 4px}}
+.digit-panel{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}.digit-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.digit-cell{background:#f4f5f7;border:1px solid #dfe3e8;border-radius:10px;padding:10px;text-align:center;color:#20252b}.digit-number{font-size:19px;font-weight:800;background:#fff;border-radius:8px;padding:6px 0;color:#20252b}.digit-percent{font-size:13px;color:#858b93;margin:6px 0}.digit-cell.hot .digit-percent{color:#159b67}.digit-cell.cold .digit-percent{color:#df4b55}.digit-track{height:5px;background:#dce1e6;border-radius:5px;overflow:hidden}.digit-fill{height:100%;background:#159b67;width:0;border-radius:5px}.digit-cell.cold .digit-fill{background:#df4b55}.digit-cell.hot .digit-number{background:#fff}.digit-meta{margin-top:10px;color:var(--muted);font-size:12px}@media(max-width:420px){.digit-grid{gap:6px}.digit-cell{padding:8px 4px}}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 20px}
 @media(max-width:720px){.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}header{padding:16px 20px}.welcome h1{font-size:25px}}
 </style>
@@ -190,9 +190,13 @@ function renderDigitStats(){
  const counts=Array(10).fill(0);
  digitSamples.forEach(d=>{if(Number.isInteger(d)&&d>=0&&d<=9)counts[d]++;});
  const total=digitSamples.length;
+ const percentages=counts.map(count=>total?count/total*100:0);
+ const highest=total?Math.max(...percentages):-1;
+ const lowest=total?Math.min(...percentages):-1;
  grid.innerHTML=counts.map((count,d)=>{
-  const pct=total?count/total*100:0;
-  return '<div class="digit-cell"><div class="digit-number">'+d+'</div><div class="digit-percent">'+(total?pct.toFixed(1):'—')+'%</div><div class="digit-track"><div class="digit-fill" style="width:'+pct+'%"></div></div></div>';
+  const pct=percentages[d];
+  const tone=total&&pct===highest?'hot':(total&&pct===lowest?'cold':'');
+  return '<div class="digit-cell '+tone+'"><div class="digit-number">'+d+'</div><div class="digit-percent">'+(total?pct.toFixed(1):'—')+'%</div><div class="digit-track"><div class="digit-fill" style="width:'+pct+'%"></div></div></div>';
  }).join('');
  const label=document.getElementById('digitMarketLabel');
  if(label)label.textContent=(document.getElementById('symbol')?.selectedOptions[0]?.textContent||'Selected market')+' · latest 1,000 ticks';
