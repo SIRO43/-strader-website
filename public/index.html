@@ -123,8 +123,9 @@ function straderShowTab(id,button){
 </section>
 <section id="account" class="content panel">
 <h2>Deriv account</h2>
-<p class="muted">Your account information will be available after secure authorization and account API integration.</p>
-<div class="notice">Connect your Deriv account through Deriv’s secure sign-in page. STRADER will never ask for your Deriv password.</div>
+<p class="muted">Select which connected Deriv account balance to display.</p>
+<div class="row"><div><label for="balanceAccountSelect">Balance account</label><select id="balanceAccountSelect"><option value="demo">Demo account</option><option value="real">Real account</option></select></div></div>
+<div class="notice">Your selected account balance updates live from Deriv. STRADER never asks for your Deriv password.</div>
 <a class="action" href="/auth/deriv" style="display:inline-block;text-decoration:none">Connect Deriv securely</a>
 <p class="muted" style="margin-top:18px">New to Deriv? Create your account through STRADER so your signup can be attributed to our Deriv partner account.</p>
 <a class="action" href="/auth/deriv/register" style="display:inline-block;text-decoration:none;background:#f4c66a;color:#07111f;margin-top:8px">Register with Deriv via STRADER</a>
@@ -338,6 +339,47 @@ function requestAccountRefresh(){
   loadDerivAccount();
  }
 }
+let derivAccounts=[];
+let selectedBalanceAccount='demo';
+function connectBalanceAccount(account){
+ const statusNote=document.getElementById('connectionNote');
+ const balance=document.getElementById('balanceMetric');
+ const balanceNote=document.getElementById('balanceNote');
+ const positions=document.getElementById('positionsMetric');
+ const positionsNote=document.getElementById('positionsNote');
+ if(!account){balance.textContent='—';balanceNote.textContent='No '+selectedBalanceAccount+' account available';return;}
+ selectedBalanceAccount=String(account.account_type||selectedBalanceAccount).toLowerCase();
+ const listedBalance=Number(account.balance);
+ if(Number.isFinite(listedBalance)){
+  balance.textContent=listedBalance.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+' '+(account.currency||'');
+  balanceNote.textContent=selectedBalanceAccount.toUpperCase()+' account balance · '+(account.account_id||'');
+ }
+ statusNote.textContent='Connecting to '+selectedBalanceAccount+' account '+(account.account_id||'')+'…';
+ if(accountDataSocket){try{accountDataSocket.close()}catch(e){}accountDataSocket=null;}
+ fetch('/api/deriv/otp',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({account_id:account.account_id})})
+ .then(r=>r.json().then(data=>({ok:r.ok,data})))
+ .then(({ok,data})=>{
+  if(!ok||!data.data||!data.data.url)throw new Error((data.errors&&data.errors[0]&&data.errors[0].message)||data.error||'Could not connect to selected account');
+  const socket=new WebSocket(data.data.url);accountDataSocket=socket;
+  socket.onopen=()=>{socket.send(JSON.stringify({balance:1,subscribe:1,req_id:1}));socket.send(JSON.stringify({portfolio:1,req_id:2}));};
+  socket.onmessage=event=>{
+   let message;try{message=JSON.parse(event.data)}catch{return}
+   if(message.error){statusNote.textContent='Deriv data error: '+(message.error.message||'Request rejected');return;}
+   if(message.msg_type==='balance'&&message.balance){
+    const amount=Number(message.balance.balance);
+    balance.textContent=Number.isFinite(amount)?amount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+' '+(message.balance.currency||''):'—';
+    balanceNote.textContent=selectedBalanceAccount.toUpperCase()+' account · live Deriv balance';
+   }
+   if(message.msg_type==='portfolio'&&message.portfolio){
+    const contracts=Array.isArray(message.portfolio.contracts)?message.portfolio.contracts:[];
+    positions.textContent=String(contracts.length);positionsNote.textContent=contracts.length?'Active open contracts':'No open positions';
+   }
+  };
+  socket.onerror=()=>{statusNote.textContent='Account stream could not be opened. Please reconnect Deriv.'};
+  socket.onclose=()=>{if(accountDataSocket===socket)accountDataSocket=null;};
+  statusNote.textContent='Connected to '+selectedBalanceAccount+' account '+(account.account_id||'');
+ }).catch(error=>{statusNote.textContent='Account data unavailable: '+error.message;});
+}
 async function loadDerivAccount(){
  const status=document.getElementById('connectionMetric');
  const statusNote=document.getElementById('connectionNote');
@@ -350,56 +392,26 @@ async function loadDerivAccount(){
   if(!sessionResponse.ok)throw new Error('STRADER session check failed (HTTP '+sessionResponse.status+').');
   const session=await sessionResponse.json();
   if(!session.authenticated){
-   status.textContent='Not connected';status.style.color='#f4c66a';
-   statusNote.textContent='Connect your Deriv account to authorize STRADER.';
-   balance.textContent='—';balanceNote.textContent='Waiting for secure Deriv sign-in';
-   positions.textContent='—';positionsNote.textContent='Connect Deriv to load open positions';
-   return;
+   status.textContent='Not connected';status.style.color='#f4c66a';statusNote.textContent='Connect your Deriv account to authorize STRADER.';
+   balance.textContent='—';balanceNote.textContent='Waiting for secure Deriv sign-in';positions.textContent='—';positionsNote.textContent='Connect Deriv to load open positions';return;
   }
   status.textContent='Authorized';status.style.color='#00d084';statusNote.textContent='Loading Deriv account details…';
   const accountResponse=await fetch('/api/deriv/accounts',{cache:'no-store',credentials:'same-origin'});
   const accountPayload=await accountResponse.json();
   if(!accountResponse.ok)throw new Error((accountPayload.errors&&accountPayload.errors[0]&&accountPayload.errors[0].message)||accountPayload.error||'Could not load Deriv accounts');
-  const accounts=Array.isArray(accountPayload.data)?accountPayload.data:(accountPayload.data?[accountPayload.data]:[]);
-  if(!accounts.length)throw new Error('No Options trading account was returned by Deriv.');
-  const account=accounts.find(a=>String(a.account_type||'').toLowerCase()==='demo')||accounts[0];
-  const listedBalance=Number(account.balance);
-  if(Number.isFinite(listedBalance)){
-   balance.textContent=listedBalance.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+' '+(account.currency||'');
-   balanceNote.textContent=(String(account.account_type||'Deriv').toUpperCase())+' account balance · '+(account.account_id||'');
-  }
-  const otpResponse=await fetch('/api/deriv/otp',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({account_id:account.account_id})});
-  const otpPayload=await otpResponse.json();
-  if(!otpResponse.ok||!otpPayload.data||!otpPayload.data.url)throw new Error((otpPayload.errors&&otpPayload.errors[0]&&otpPayload.errors[0].message)||otpPayload.error||'Could not open the secure Deriv account connection');
-  statusNote.textContent='Connected to '+(account.account_type||'Deriv')+' account '+(account.account_id||'');
-  if(accountDataSocket){try{accountDataSocket.close()}catch(e){}}
-  const socket=new WebSocket(otpPayload.data.url);
-  accountDataSocket=socket;
-  socket.onopen=()=>{
-   socket.send(JSON.stringify({balance:1,subscribe:1,req_id:1}));
-   socket.send(JSON.stringify({portfolio:1,req_id:2}));
-  };
-  socket.onmessage=(event)=>{
-   let message;try{message=JSON.parse(event.data)}catch{return}
-   if(message.error){statusNote.textContent='Deriv data error: '+(message.error.message||'Request rejected');return}
-   if(message.msg_type==='balance'&&message.balance){
-    const amount=Number(message.balance.balance);
-    balance.textContent=Number.isFinite(amount)?amount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+' '+(message.balance.currency||''):'—';
-    balanceNote.textContent='Live Deriv account balance';
-   }
-   if(message.msg_type==='portfolio'&&message.portfolio){
-    const contracts=Array.isArray(message.portfolio.contracts)?message.portfolio.contracts:[];
-    positions.textContent=String(contracts.length);
-    positionsNote.textContent=contracts.length?'Active open contracts':'No open positions';
-   }
-  };
-  socket.onerror=()=>{statusNote.textContent='Account stream could not be opened. Please reconnect Deriv.'};
-  socket.onclose=()=>{if(accountDataSocket===socket)accountDataSocket=null;if(positions.textContent==='—')positionsNote.textContent='Account stream closed';};
+  derivAccounts=Array.isArray(accountPayload.data)?accountPayload.data:(accountPayload.data?[accountPayload.data]:[]);
+  if(!derivAccounts.length)throw new Error('No Options trading account was returned by Deriv.');
+  const selector=document.getElementById('balanceAccountSelect');
+  const availableTypes=[...new Set(derivAccounts.map(a=>String(a.account_type||'').toLowerCase()).filter(Boolean))];
+  selector.replaceChildren();
+  availableTypes.forEach(type=>{const option=document.createElement('option');option.value=type;option.textContent=type==='real'?'Real account · real money':type==='demo'?'Demo account · virtual funds':type;selector.appendChild(option);});
+  const preferred=availableTypes.includes('demo')?'demo':availableTypes[0];
+  selector.value=preferred;selectedBalanceAccount=preferred;
+  selector.onchange=()=>{selectedBalanceAccount=selector.value;connectBalanceAccount(derivAccounts.find(a=>String(a.account_type||'').toLowerCase()===selectedBalanceAccount));};
+  connectBalanceAccount(derivAccounts.find(a=>String(a.account_type||'').toLowerCase()===preferred));
  }catch(error){
-  status.textContent='Authorized';status.style.color='#00d084';
-  statusNote.textContent='Account data unavailable: '+error.message;
-  balanceNote.textContent='Check connection and reconnect if needed';
-  positionsNote.textContent='Waiting for account data';
+  status.textContent='Authorized';status.style.color='#00d084';statusNote.textContent='Account data unavailable: '+error.message;
+  balanceNote.textContent='Check connection and reconnect if needed';positionsNote.textContent='Waiting for account data';
  }
 }
 loadDerivAccount();
