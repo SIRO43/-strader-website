@@ -117,12 +117,17 @@ function straderShowTab(id,button){
 </div>
 </section>
 <section id="bot" class="content panel">
-<h2>Automated trading</h2>
-<p class="muted">Configure a strategy before connecting any trading account.</p>
-<div class="row"><div><label for="botstake">Stake per trade</label><input id="botstake" type="number" min="0.35" step="0.01" value="1"></div><div><label for="maxloss">Maximum session loss</label><input id="maxloss" type="number" min="1" value="10"></div></div>
-<div class="notice">Automation is currently disabled. Strategy execution, risk controls and Deriv authorization must be implemented and tested before this feature can place trades. Trading involves risk; profits are not guaranteed.</div>
-<button class="action" disabled style="opacity:.5;cursor:not-allowed">Bot not enabled</button>
-</section>
+<h2>Automated trading</h2><p class="muted">Account, market and duration come from the Trade tab.</p>
+<div class="row">
+<div><label for="botMode">Automation mode</label><select id="botMode"><option value="manual">Trader-controlled · selected direction</option><option value="signal">Live signal · trend crossover</option></select></div>
+<div><label for="botstake">Stake per trade (USD)</label><input id="botstake" type="number" min="0.35" max="10" step="0.01" value="1"></div>
+<div><label for="maxloss">Maximum session loss (USD)</label><input id="maxloss" type="number" min="1" step="0.01" value="10"></div>
+<div><label for="botMaxTrades">Maximum trades per session</label><input id="botMaxTrades" type="number" min="1" max="100" step="1" value="5"></div></div>
+<div class="notice">Bot uses the account selected in Trade. Real trades use actual funds and can lose money.</div>
+<div class="row"><button class="action" id="botStart" type="button">START BOT</button><button class="action" id="botStop" type="button" disabled style="opacity:.5">STOP BOT</button></div>
+<div class="panel" style="margin-top:12px;background:#0b1929"><div class="muted">Bot status</div><div class="metric" id="botStatus">Stopped</div><div class="muted" id="botSignal" style="margin-top:8px">Waiting for start</div>
+<div class="row" style="margin-top:10px"><div><div class="muted">Bot trades</div><div class="metric" id="botTradeCount">0</div></div><div><div class="muted">Bot session P/L</div><div class="metric" id="botSessionPnl">0.00 USD</div></div></div></div>
+<div class="notice">Live signal mode uses a 5-tick / 15-tick moving-average crossover to choose Rise or Fall. This is a technical rule, not AI prediction or guaranteed profit. The bot stops at the loss or trade-count limit. Test on Demo first.</div></section>
 <section id="account" class="content panel">
 <h2>Deriv account</h2>
 <p class="muted">Select which connected Deriv account balance to display.</p>
@@ -306,6 +311,7 @@ function connectDigitStats(){
   if(data.msg_type==='tick'&&data.tick&&data.tick.quote!==undefined){
    digitPipSize=Number(data.tick.pip_size)||digitPipSize;
    recordPriceTick(data.tick.quote,digitPipSize);
+   evaluateStraderBot(Number(data.tick.quote));
    const digit=digitFromQuote(data.tick.quote,digitPipSize);
    if(digit!==null){
     digitSamples.push(digit);
@@ -451,7 +457,28 @@ let demoTradeTimeout=null;
 let demoTradeDetails=null;
 let demoSessionProfit=0;
 let activeDemoContractId=null;
+let straderBotRunning=false,straderBotPending=false,straderBotTrades=0,straderBotProfit=0,straderBotLastSpread=null;
 function setDemoMessage(message){document.getElementById('planresult').textContent=message;}
+function setStraderBotStatus(status,detail){
+ const s=document.getElementById('botStatus'),d=document.getElementById('botSignal');if(s)s.textContent=status;if(detail&&d)d.textContent=detail;
+ const a=document.getElementById('botStart'),b=document.getElementById('botStop');if(a){a.disabled=straderBotRunning;a.style.opacity=straderBotRunning?'.5':'1';}if(b){b.disabled=!straderBotRunning;b.style.opacity=straderBotRunning?'1':'.5';}
+}
+function stopStraderBot(reason){straderBotRunning=false;setStraderBotStatus('Stopped',reason||'Stopped. Any open contract will settle.');}
+function evaluateStraderBot(){
+ if(!straderBotRunning||straderBotPending||demoTradeBusy||activeDemoContractId)return;
+ const loss=Number(document.getElementById('maxloss').value),limit=Number(document.getElementById('botMaxTrades').value);
+ if(straderBotProfit<=-loss){stopStraderBot('Maximum session loss reached.');return;}if(straderBotTrades>=limit){stopStraderBot('Maximum trade count reached.');return;}
+ let direction=document.getElementById('direction').value;
+ if(document.getElementById('botMode').value==='signal'){
+  if(priceSamples.length<20){setStraderBotStatus('Running · analysing','Collecting 20 live ticks.');return;}
+  const v=priceSamples.map(p=>p.value),fast=v.slice(-5).reduce((a,b)=>a+b,0)/5,slow=v.slice(-15).reduce((a,b)=>a+b,0)/15,spread=fast-slow,prev=straderBotLastSpread;straderBotLastSpread=spread;
+  if(prev===null||!((prev<=0&&spread>0)||(prev>=0&&spread<0))){setStraderBotStatus('Running · waiting for signal','Waiting for 5/15 moving-average crossover.');return;}
+  direction=spread>0?'CALL':'PUT';document.getElementById('direction').value=direction;updateBarrierField();updateTradeButton();
+ }else setStraderBotStatus('Running · ready','Using selected direction: '+selectedContractName()+'.');
+ const stake=Number(document.getElementById('botstake').value);if(!Number.isFinite(stake)||stake<0.35||stake>10){stopStraderBot('Stake must be between $0.35 and $10.');return;}
+ document.getElementById('stake').value=stake.toFixed(2);straderBotPending=true;straderBotTrades++;document.getElementById('botTradeCount').textContent=String(straderBotTrades);
+ setStraderBotStatus('Placing trade','Submitting order on '+selectedBalanceAccount.toUpperCase()+' account.');document.getElementById('plan').click();
+}
 function selectedContractName(){
  const direction=document.getElementById('direction').value;
  return ({CALL:'Rise',PUT:'Fall',DIGITOVER:'Over',DIGITUNDER:'Under',DIGITEVEN:'Even',DIGITODD:'Odd',DIGITMATCH:'Matches',DIGITDIFF:'Differs',ACCU:'Accumulator'})[direction]||direction;
@@ -497,6 +524,7 @@ function proposalExtraParams(direction,barrier){
 function finishDemoTrade(message,keepSocket=false){
  if(demoTradeTimeout){clearTimeout(demoTradeTimeout);demoTradeTimeout=null;}
  demoTradeBusy=false;
+ if(!keepSocket&&straderBotPending){straderBotPending=false;if(straderBotRunning)stopStraderBot('Trade failed or was rejected. Bot stopped for safety.');}
  const button=document.getElementById('plan');button.disabled=false;updateTradeButton();
  if(!keepSocket){
   const socket=demoTradeSocket;demoTradeSocket=null;activeDemoContractId=null;
@@ -558,6 +586,7 @@ document.getElementById('plan').addEventListener('click',async()=>{
     }
     if(contract.is_sold){
      if(Number.isFinite(profit)){
+      if(straderBotPending){straderBotProfit+=profit;const bp=document.getElementById('botSessionPnl');if(bp){bp.textContent=(straderBotProfit>0?'+':'')+straderBotProfit.toFixed(2)+' '+currency;bp.style.color=straderBotProfit>0?'#00d084':(straderBotProfit<0?'#e34b5b':'#f5f8fc');}}
       demoSessionProfit+=profit;
       const session=document.getElementById('tradeSessionPnl');
       if(session){session.textContent=(demoSessionProfit>0?'+':'')+demoSessionProfit.toFixed(2)+' '+currency;session.style.color=demoSessionProfit>0?'#00d084':(demoSessionProfit<0?'#e34b5b':'#f5f8fc');}
@@ -565,6 +594,8 @@ document.getElementById('plan').addEventListener('click',async()=>{
      if(pnlStatus)pnlStatus.textContent='Contract settled · '+(profit>0?'Profit':(profit<0?'Loss':'Break-even'))+' · Deriv final result';
      const socket=demoTradeSocket;demoTradeSocket=null;activeDemoContractId=null;
      if(socket){socket.onclose=null;socket.onerror=null;try{socket.close();}catch(e){}}
+     if(straderBotPending){straderBotPending=false;if(straderBotRunning)setStraderBotStatus('Running · ready','Contract settled. Waiting for the next tick or signal.');}
+     if(straderBotRunning&&straderBotProfit<=-Number(document.getElementById('maxloss').value))stopStraderBot('Maximum session loss reached. No more trades will be placed.');
     }else if(pnlStatus){pnlStatus.textContent='Live Deriv result · updates while this contract is open';}
     return;
    }
@@ -593,6 +624,16 @@ document.getElementById('plan').addEventListener('click',async()=>{
  }catch(error){finishDemoTrade('Trade error: '+error.message);}
 });
 
+document.getElementById('botStart')?.addEventListener('click',()=>{
+ if(straderBotRunning)return;
+ const loss=Number(document.getElementById('maxloss').value),limit=Number(document.getElementById('botMaxTrades').value),stake=Number(document.getElementById('botstake').value);
+ if(!Number.isFinite(loss)||loss<1||!Number.isInteger(limit)||limit<1||limit>100||!Number.isFinite(stake)||stake<0.35||stake>10){setStraderBotStatus('Cannot start','Check stake ($0.35–$10), max loss (at least $1), and trade limit (1–100).');return;}
+ straderBotRunning=true;straderBotPending=false;straderBotTrades=0;straderBotProfit=0;straderBotLastSpread=null;
+ document.getElementById('botTradeCount').textContent='0';document.getElementById('botSessionPnl').textContent='0.00 USD';
+ setStraderBotStatus('Running · waiting for market data','Mode: '+(document.getElementById('botMode').value==='signal'?'5/15 moving-average crossover':'selected direction')+' · '+selectedBalanceAccount.toUpperCase()+' account.');
+});
+document.getElementById('botStop')?.addEventListener('click',()=>stopStraderBot('Stopped by trader. Any open contract will continue to settle.'));
+document.getElementById('accountType')?.addEventListener('change',()=>{if(straderBotRunning)stopStraderBot('Account changed. Restart the bot to confirm the account.');});
 </script>
 </body>
 </html>
