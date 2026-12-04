@@ -481,7 +481,9 @@ document.getElementById('plan').addEventListener('click',async()=>{
     if(pnlStatus)pnlStatus.textContent='Tracking Deriv contract '+contractId+' · waiting for live profit/loss updates…';
     requestAccountRefresh();
     demoTradeSocket.send(JSON.stringify({proposal_open_contract:1,contract_id:contractId,subscribe:1,req_id:75}));
-    finishDemoTrade('DEMO TRADE PLACED · '+selectedContractName()+' · Stake 
+    finishDemoTrade('DEMO TRADE PLACED · '+selectedContractName()+' · Stake '+(details?details.stake.toFixed(2):'—')+' · Contract '+contractId,true); demoTradeDetails=null;
+   }
+  };
   demoTradeSocket.onerror=()=>finishDemoTrade('The secure demo trading connection failed. Please try BUY again.');
   demoTradeSocket.onclose=()=>{if(demoTradeBusy)finishDemoTrade('The demo connection closed before completion. Check your Deriv demo portfolio before retrying.');};
   if(demoTradeTimeout)clearTimeout(demoTradeTimeout);
