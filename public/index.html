@@ -163,7 +163,7 @@ function straderShowTab(id,button){
  <p class="muted">Deriv may exclude the most recent hour of activity. Amounts are reported in USD.</p>
 </section>
 </main>
-<footer><button type="button" id="adminAccessLink" style="background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;margin-left:8px">Admin access</button></footer>
+
 <script>
 const volatilityFallback = [
  {symbol:'R_10',name:'Volatility 10 Index'},
@@ -673,7 +673,7 @@ function formatMarkupMoney(value){
  from.value=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)).toISOString().slice(0,10);
  to.value=today;
 })();
-document.getElementById('adminAccessLink')?.addEventListener('click',async()=>{
+async function straderOpenAdminLogin(){
  const key=prompt('Enter your private STRADER administrator key:');
  if(key===null||!key.trim())return;
  try{
@@ -687,6 +687,18 @@ document.getElementById('adminAccessLink')?.addEventListener('click',async()=>{
   straderShowTab('admin',document.getElementById('adminTabButton'));
   document.getElementById('markupStatus').textContent='Administrator access verified. Select dates and load your commission report.';
  }catch(error){alert(error.message||'Administrator verification failed.');}
+}
+let straderLogoTapCount=0,straderLogoTapTimer=null;
+document.querySelector('header .logo')?.addEventListener('click',()=>{
+ straderLogoTapCount++;
+ clearTimeout(straderLogoTapTimer);
+ if(straderLogoTapCount>=5){straderLogoTapCount=0;straderOpenAdminLogin();}
+ else straderLogoTapTimer=setTimeout(()=>{straderLogoTapCount=0;},1800);
+});
+document.addEventListener('keydown',event=>{
+ if(event.ctrlKey&&event.shiftKey&&event.key.toLowerCase()==='a'){
+  event.preventDefault();straderOpenAdminLogin();
+ }
 });
 
 document.getElementById('loadMarkupStats')?.addEventListener('click',async()=>{
