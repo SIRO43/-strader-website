@@ -40,11 +40,17 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 20px}
 <div class="panel"><div class="muted">Connection</div><div class="metric" id="connectionMetric" style="color:#f4c66a">Not connected</div><div class="muted" id="connectionNote">Deriv authorization is not configured</div></div>
 </section>
 <div class="tabs">
-<button class="tab active" data-tab="markets">Market watch</button>
-<button class="tab" data-tab="manual">Trade</button>
-<button class="tab" data-tab="bot">Auto trader</button>
-<button class="tab" data-tab="account">Account</button>
+<button type="button" class="tab active" data-tab="markets" onclick="straderShowTab('markets',this)">Market watch</button>
+<button type="button" class="tab" data-tab="manual" onclick="straderShowTab('manual',this)">Trade</button>
+<button type="button" class="tab" data-tab="bot" onclick="straderShowTab('bot',this)">Auto trader</button>
+<button type="button" class="tab" data-tab="account" onclick="straderShowTab('account',this)">Account</button>
 </div>
+<script>
+function straderShowTab(id,button){
+ document.querySelectorAll('.tabs .tab').forEach(function(tab){tab.classList.toggle('active',tab===button)});
+ document.querySelectorAll('.content').forEach(function(panel){panel.classList.toggle('active',panel.id===id)});
+}
+</script>
 <section id="markets" class="content active panel">
 <h2>Market watch</h2>
 <div class="market"><span>Volatility 10 Index</span><span class="muted">Live data unavailable</span></div>
@@ -77,10 +83,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 20px}
 </main>
 <footer>STRADER is an independent third-party project and is not affiliated with Deriv. Trading carries financial risk.</footer>
 <script>
-document.querySelectorAll('.tab').forEach(button=>button.addEventListener('click',()=>{
- document.querySelectorAll('.tab').forEach(item=>item.classList.toggle('active',item===button));
- document.querySelectorAll('.content').forEach(item=>item.classList.toggle('active',item.id===button.dataset.tab));
-}));
 const volatilityFallback = [
  {symbol:'R_10',name:'Volatility 10 Index'},
  {symbol:'R_25',name:'Volatility 25 Index'},
@@ -317,18 +319,6 @@ document.getElementById('plan').addEventListener('click',async()=>{
     const details=demoTradeDetails;
     requestAccountRefresh();
     finishDemoTrade('DEMO TRADE PLACED · '+selectedContractName()+' · Stake 
-   }
-  };
-  demoTradeSocket.onerror=()=>finishDemoTrade('The secure demo trading connection failed. Please try BUY again.');
-  demoTradeSocket.onclose=()=>{if(demoTradeBusy)finishDemoTrade('The demo connection closed before completion. Check your Deriv demo portfolio before retrying.');};
-  if(demoTradeTimeout)clearTimeout(demoTradeTimeout);
-  demoTradeTimeout=setTimeout(()=>{if(demoTradeBusy)finishDemoTrade('No purchase response arrived. Check your Deriv demo portfolio before trying again.');},20000);
- }catch(error){finishDemoTrade('Demo trade error: '+error.message);}
-});
-
-</script>
-</body>
-</html>+details.stake.toFixed(2)+' · Contract ID: '+contractId+'. Updating account balance…');
    }
   };
   demoTradeSocket.onerror=()=>finishDemoTrade('The secure demo trading connection failed. Please try BUY again.');
