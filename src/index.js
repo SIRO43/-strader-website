@@ -70,7 +70,12 @@ export default {
       const oauthCookie = cookieValue(request,"strader_oauth");
       const clearState = "strader_oauth=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax";
       const error = url.searchParams.get("error");
-      if (error) return new Response(htmlPage("Sign-in cancelled","Deriv did not complete authorization. You can return and try again."),{headers:{"Set-Cookie":clearState}});
+      if (error) {
+        const errorCode = String(error).replace(/[^a-zA-Z0-9_.-]/g,"").slice(0,80) || "unknown_error";
+        const errorDescription = String(url.searchParams.get("error_description") || "").replace(/[^a-zA-Z0-9 .,;:_()\-]/g,"").slice(0,180);
+        const detail = `Deriv authorization was declined or could not be completed. Error: ${errorCode}${errorDescription ? `. Details: ${errorDescription}` : ""}. Please share this error text with STRADER support; do not share passwords or tokens.`;
+        return new Response(htmlPage("Sign-in cancelled",detail),{headers:{"Set-Cookie":clearState,"Cache-Control":"no-store"}});
+      }
       const code = url.searchParams.get("code");
       const returnedState = url.searchParams.get("state");
       if (!oauthCookie || !code || !returnedState) {
