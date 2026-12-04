@@ -44,12 +44,14 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 20px}
 #manual .notice{margin-top:8px;padding:8px 10px}
 #manual .price-chart{margin-top:5px;padding:6px}
 #manual .digit-panel{margin-top:5px;padding-top:5px}
+.account-switch{display:flex;gap:8px;margin:20px 0 0;padding:5px;background:#0c1929;border:1px solid var(--line);border-radius:12px;width:max-content}.account-choice{min-width:110px;padding:12px 22px;border:0;border-radius:8px;background:transparent;color:#c5d4e5;font-weight:800;letter-spacing:1px;cursor:pointer}.account-choice.active{background:var(--green);color:#06150f}.account-choice[data-account="real"].active{background:#f4c66a;color:#07111f}@media(max-width:420px){.account-choice{min-width:0;flex:1}.account-switch{width:100%}}
 </style>
 </head>
 <body>
 <header><div class="logo">STRADER</div><div class="status">TRADING WORKSPACE · DEMO INTERFACE</div></header>
 <main>
 <section class="welcome"><h1>Welcome to STRADER</h1><p>Your trading workspace for market analysis and trade planning.</p></section>
+<div class="account-switch" role="group" aria-label="Dashboard account"><button type="button" id="dashboardDemo" class="account-choice active" onclick="setDashboardAccount('demo')">DEMO</button><button type="button" id="dashboardReal" class="account-choice" onclick="setDashboardAccount('real')">REAL</button></div>
 <section class="grid">
 <div class="panel"><div class="muted">Account balance</div><div class="metric" id="balanceMetric">—</div><div class="muted" id="balanceNote">Connect Deriv to load account data</div></div>
 <div class="panel"><div class="muted">Open positions</div><div class="metric" id="positionsMetric">—</div><div class="muted" id="positionsNote">Live account connection required</div></div>
@@ -330,6 +332,31 @@ function connectDigitStats(){
 document.getElementById('symbol')?.addEventListener('change',connectDigitStats);
 connectDigitStats();
 
+
+function setDashboardAccount(type){
+ const normalized=type==='real'?'real':'demo';
+ selectedBalanceAccount=normalized;
+ const demoButton=document.getElementById('dashboardDemo');
+ const realButton=document.getElementById('dashboardReal');
+ if(demoButton){demoButton.classList.toggle('active',normalized==='demo');demoButton.setAttribute('aria-pressed',String(normalized==='demo'));}
+ if(realButton){realButton.classList.toggle('active',normalized==='real');realButton.setAttribute('aria-pressed',String(normalized==='real'));}
+ const balanceSelector=document.getElementById('balanceAccountSelect');
+ if(balanceSelector&&Array.from(balanceSelector.options).some(o=>o.value===normalized))balanceSelector.value=normalized;
+ const tradeSelector=document.getElementById('accountType');
+ if(tradeSelector&&Array.from(tradeSelector.options).some(o=>o.value===normalized))tradeSelector.value=normalized;
+ const matching=derivAccounts.find(a=>String(a.account_type||'').toLowerCase()===normalized);
+ if(matching)connectBalanceAccount(matching);
+ else{
+  document.getElementById('balanceMetric').textContent='—';
+  document.getElementById('balanceNote').textContent=normalized.toUpperCase()+' account not connected or unavailable';
+  document.getElementById('positionsMetric').textContent='—';
+  document.getElementById('positionsNote').textContent='No '+normalized+' account data available';
+  document.getElementById('connectionNote').textContent='Connect a '+normalized+' Deriv account to display its live details.';
+ }
+ const risk=document.getElementById('realRiskNotice');
+ if(risk)risk.textContent=normalized==='real'?'REAL ACCOUNT SELECTED · Orders use your actual Deriv balance. Every order requires confirmation and can lose money.':'DEMO ACCOUNT SELECTED · Trades use virtual funds.';
+}
+
 let accountDataSocket=null;
 function requestAccountRefresh(){
  if(accountDataSocket&&accountDataSocket.readyState===WebSocket.OPEN){
@@ -405,10 +432,10 @@ async function loadDerivAccount(){
   const availableTypes=[...new Set(derivAccounts.map(a=>String(a.account_type||'').toLowerCase()).filter(Boolean))];
   selector.replaceChildren();
   availableTypes.forEach(type=>{const option=document.createElement('option');option.value=type;option.textContent=type==='real'?'Real account · real money':type==='demo'?'Demo account · virtual funds':type;selector.appendChild(option);});
-  const preferred=availableTypes.includes('demo')?'demo':availableTypes[0];
-  selector.value=preferred;selectedBalanceAccount=preferred;
-  selector.onchange=()=>{selectedBalanceAccount=selector.value;connectBalanceAccount(derivAccounts.find(a=>String(a.account_type||'').toLowerCase()===selectedBalanceAccount));};
-  connectBalanceAccount(derivAccounts.find(a=>String(a.account_type||'').toLowerCase()===preferred));
+  const preferred=availableTypes.includes(selectedBalanceAccount)?selectedBalanceAccount:(availableTypes.includes('demo')?'demo':availableTypes[0]);
+  selector.value=preferred;
+  selector.onchange=()=>setDashboardAccount(selector.value);
+  setDashboardAccount(preferred);
  }catch(error){
   status.textContent='Authorized';status.style.color='#00d084';statusNote.textContent='Account data unavailable: '+error.message;
   balanceNote.textContent='Check connection and reconnect if needed';positionsNote.textContent='Waiting for account data';
@@ -452,6 +479,7 @@ function updateBarrierField(){
 }
 document.getElementById('accountType').addEventListener('change',()=>{
  const real=document.getElementById('accountType').value==='real';
+ setDashboardAccount(real?'real':'demo');
  document.getElementById('realRiskNotice').textContent=real?'REAL ACCOUNT SELECTED · Orders use your actual Deriv balance. Every order requires confirmation and can lose money.':'Demo is selected by default. Demo trades use virtual funds.';
 });
 document.getElementById('direction').addEventListener('change',()=>{updateBarrierField();updateTradeButton();});
@@ -491,7 +519,7 @@ document.getElementById('plan').addEventListener('click',async()=>{
  demoTradeDetails={stake,duration,symbol,direction,barrier};
  setDemoMessage('Connecting to your Deriv selected account and requesting a live quote…');
  try{
-  const accountType=document.getElementById('accountType').value;
+  const accountType=selectedBalanceAccount;
    if(accountType==='real'&&!window.confirm('REAL-MONEY TRADE\n\nThis order will use your actual Deriv balance. You can lose the full stake. Continue?')){finishDemoTrade('Real-money order cancelled. No trade was sent.');return;}
    const otpResponse=await fetch('/api/deriv/trading/otp',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({account_type:accountType})});
    const otpPayload=await otpResponse.json();
@@ -562,11 +590,11 @@ document.getElementById('plan').addEventListener('click',async()=>{
     finishDemoTrade('TRADE PLACED · '+selectedContractName()+' · Stake '+(details?details.stake.toFixed(2):'—')+' · Contract '+contractId,true); demoTradeDetails=null;
    }
   };
-  demoTradeSocket.onerror=()=>finishDemoTrade('The secure demo trading connection failed. Please try BUY again.');
-  demoTradeSocket.onclose=()=>{if(demoTradeBusy)finishDemoTrade('The demo connection closed before completion. Check your Deriv demo portfolio before retrying.');};
+  demoTradeSocket.onerror=()=>finishDemoTrade('The secure trading connection failed. Please try BUY again.');
+  demoTradeSocket.onclose=()=>{if(demoTradeBusy)finishDemoTrade('The trading connection closed before completion. Check your Deriv demo portfolio before retrying.');};
   if(demoTradeTimeout)clearTimeout(demoTradeTimeout);
   demoTradeTimeout=setTimeout(()=>{if(demoTradeBusy)finishDemoTrade('No purchase response arrived. Check your Deriv demo portfolio before trying again.');},20000);
- }catch(error){finishDemoTrade('Demo trade error: '+error.message);}
+ }catch(error){finishDemoTrade('Trade error: '+error.message);}
 });
 
 </script>
