@@ -176,7 +176,7 @@ function digitFromQuote(quote,pipSize){
  const value=Number(quote);
  if(!Number.isFinite(value))return null;
  const fixed=value.toFixed(Math.max(0,Math.min(10,Number(pipSize)||0)));
- const last=fixed.replace(/\\D/g,'').slice(-1);
+ const last=fixed.replace(/[.]/g,'').slice(-1);
  return last===''?null:Number(last);
 }
 function renderDigitStats(){
