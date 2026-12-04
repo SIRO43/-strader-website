@@ -48,7 +48,7 @@ export default {
       auth.searchParams.set("response_type","code");
       auth.searchParams.set("client_id",APP_ID);
       auth.searchParams.set("redirect_uri",REDIRECT_URI);
-      auth.searchParams.set("scope","trade account_manage");
+      auth.searchParams.set("scope","trade account_manage application_read");
       if (isRegistration) {
         auth.searchParams.set("prompt","registration");
         auth.searchParams.set("t","Z5947N6BZN24");
@@ -115,6 +115,36 @@ export default {
     if (url.pathname === "/api/session" && request.method === "GET") {
       const token = cookieValue(request,"strader_session");
       return Response.json({authenticated:!!token,provider:token?"Deriv":null},{headers:{"Cache-Control":"no-store"}});
+    }
+
+    if (url.pathname === "/api/admin/markup" && request.method === "GET") {
+      const token = cookieValue(request,"strader_session");
+      if (!token) return Response.json({error:"not_authenticated"},{status:401,headers:{"Cache-Control":"no-store"}});
+      if (!env.STRADER_ADMIN_KEY) return Response.json({error:"admin_not_configured",details:"Admin access has not been configured in Cloudflare yet."},{status:503,headers:{"Cache-Control":"no-store"}});
+      const suppliedKey = request.headers.get("X-STRADER-ADMIN-KEY") || "";
+      if (suppliedKey.length !== env.STRADER_ADMIN_KEY.length || suppliedKey !== env.STRADER_ADMIN_KEY) {
+        return Response.json({error:"admin_access_denied"},{status:403,headers:{"Cache-Control":"no-store"}});
+      }
+      const dateFrom = url.searchParams.get("date_from") || "";
+      const dateTo = url.searchParams.get("date_to") || "";
+      const validDate = value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value+"T00:00:00Z")) && new Date(value+"T00:00:00Z").toISOString().slice(0,10) === value;
+      if (!validDate(dateFrom) || !validDate(dateTo) || dateFrom > dateTo) {
+        return Response.json({error:"invalid_date_range",details:"Choose a valid date range."},{status:400,headers:{"Cache-Control":"no-store"}});
+      }
+      try {
+        const endpoint = new URL("https://api.derivws.com/applications/v1/markup-statistics");
+        endpoint.searchParams.set("date_from",dateFrom);
+        endpoint.searchParams.set("date_to",dateTo);
+        const upstream = await fetch(endpoint.toString(),{headers:{"Authorization":`Bearer ${token}`,"Accept":"application/json"}});
+        const payload = await upstream.json();
+        if (!upstream.ok) {
+          const message = payload.errors?.[0]?.message || (upstream.status === 403 ? "Deriv access denied. Reconnect STRADER and approve the application_read permission." : "Deriv markup statistics could not be loaded.");
+          return Response.json({error:"markup_statistics_failed",details:message},{status:upstream.status,headers:{"Cache-Control":"no-store"}});
+        }
+        return Response.json({data:payload.data || payload,meta:payload.meta || null,date_from:dateFrom,date_to:dateTo},{headers:{"Cache-Control":"no-store"}});
+      } catch {
+        return Response.json({error:"markup_statistics_unavailable",details:"Could not reach Deriv markup statistics. Try again shortly."},{status:502,headers:{"Cache-Control":"no-store"}});
+      }
     }
 
 
