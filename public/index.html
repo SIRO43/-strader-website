@@ -84,6 +84,14 @@ function straderShowTab(id,button){
 <div class="row"><div><label for="symbol">Market</label><select id="symbol"><option value="R_10">Volatility 10 Index</option><option value="R_25">Volatility 25 Index</option><option value="R_50">Volatility 50 Index</option><option value="R_75">Volatility 75 Index</option><option value="R_100">Volatility 100 Index</option></select></div><div><label for="direction">Deriv contract type</label><select id="direction"><option value="CALL">Rise</option><option value="PUT">Fall</option><option value="DIGITOVER">Over</option><option value="DIGITUNDER">Under</option></select></div><div><label for="stake">Stake amount (USD)</label><input id="stake" type="number" min="0.35" max="10" step="0.01" value="1"></div><div><label for="duration">Duration (ticks)</label><input id="duration" type="number" min="1" max="10" step="1" value="5"></div><div id="barrierField" style="display:none"><label for="barrier">Prediction digit (0–9)</label><input id="barrier" type="number" min="0" max="9" step="1" value="5"></div><div id="growthField" style="display:none"><label for="growthRate">Accumulator growth rate</label><select id="growthRate"><option value="0.01">1%</option><option value="0.02">2%</option><option value="0.03" selected>3%</option><option value="0.04">4%</option><option value="0.05">5%</option></select></div></div>
 <button class="action buy-green" id="plan" type="button">BUY</button>
 <div class="notice" id="planresult">Choose a contract and tap BUY to request a live demo quote and place the trade.</div>
+<div class="panel" style="margin-top:16px;background:#0b1929">
+ <h2>Trade profit / loss</h2>
+ <div class="row">
+  <div><div class="muted">Current trade profit / loss</div><div class="metric" id="tradeLivePnl">—</div></div>
+  <div><div class="muted">Session closed profit / loss</div><div class="metric" id="tradeSessionPnl">0.00 USD</div></div>
+ </div>
+ <div class="muted" id="tradePnlStatus" style="margin-top:10px">Live result will appear after a demo trade is placed.</div>
+</div>
 </section>
 <section id="bot" class="content panel">
 <h2>Automated trading</h2>
@@ -342,7 +350,7 @@ loadDerivAccount();
 let demoTradeSocket=null;
 let demoTradeBusy=false;
 let demoTradeTimeout=null;
-let demoTradeDetails=null;
+let demoTradeDetails=null;\nlet demoSessionProfit=0;\nlet activeDemoContractId=null;
 function setDemoMessage(message){document.getElementById('planresult').textContent=message;}
 function selectedContractName(){
  const direction=document.getElementById('direction').value;
@@ -381,12 +389,14 @@ function proposalExtraParams(direction,barrier){
  if(direction==='ACCU')extra.growth_rate=Number(document.getElementById('growthRate').value);
  return extra;
 }
-function finishDemoTrade(message){
+function finishDemoTrade(message,keepSocket=false){
  if(demoTradeTimeout){clearTimeout(demoTradeTimeout);demoTradeTimeout=null;}
- demoTradeBusy=false;demoTradeDetails=null;
+ demoTradeBusy=false;
  const button=document.getElementById('plan');button.disabled=false;updateTradeButton();
- const socket=demoTradeSocket;demoTradeSocket=null;
- if(socket){socket.onclose=null;socket.onerror=null;try{socket.close();}catch(e){}}
+ if(!keepSocket){
+  const socket=demoTradeSocket;demoTradeSocket=null;activeDemoContractId=null;
+  if(socket){socket.onclose=null;socket.onerror=null;try{socket.close();}catch(e){}}
+ }
  if(message)setDemoMessage(message);
 }
 document.getElementById('plan').addEventListener('click',async()=>{
@@ -433,6 +443,29 @@ document.getElementById('plan').addEventListener('click',async()=>{
     demoTradeSocket.send(JSON.stringify({buy:proposal.id,price:Number(proposal.ask_price),req_id:74}));
     return;
    }
+   if(message.msg_type==='proposal_open_contract'&&message.proposal_open_contract){
+    const contract=message.proposal_open_contract;
+    if(activeDemoContractId&&String(contract.contract_id)!==String(activeDemoContractId))return;
+    const profit=Number(contract.profit);
+    const currency=contract.currency||'USD';
+    const livePnl=document.getElementById('tradeLivePnl');
+    const pnlStatus=document.getElementById('tradePnlStatus');
+    if(Number.isFinite(profit)&&livePnl){
+     livePnl.textContent=(profit>0?'+':'')+profit.toFixed(2)+' '+currency;
+     livePnl.style.color=profit>0?'#00d084':(profit<0?'#e34b5b':'#9fb0c5');
+    }
+    if(contract.is_sold){
+     if(Number.isFinite(profit)){
+      demoSessionProfit+=profit;
+      const session=document.getElementById('tradeSessionPnl');
+      if(session){session.textContent=(demoSessionProfit>0?'+':'')+demoSessionProfit.toFixed(2)+' '+currency;session.style.color=demoSessionProfit>0?'#00d084':(demoSessionProfit<0?'#e34b5b':'#f5f8fc');}
+     }
+     if(pnlStatus)pnlStatus.textContent='Contract settled · '+(profit>0?'Profit':(profit<0?'Loss':'Break-even'))+' · Deriv final result';
+     const socket=demoTradeSocket;demoTradeSocket=null;activeDemoContractId=null;
+     if(socket){socket.onclose=null;socket.onerror=null;try{socket.close();}catch(e){}}
+    }else if(pnlStatus){pnlStatus.textContent='Live Deriv result · updates while this contract is open';}
+    return;
+   }
    if(message.req_id===74){
     if(!message.buy||!message.buy.contract_id){finishDemoTrade('Deriv did not confirm the purchase. Check your demo portfolio before trying again.');return;}
     const contractId=message.buy.contract_id;
@@ -441,8 +474,28 @@ document.getElementById('plan').addEventListener('click',async()=>{
     positions.textContent=String((Number.isFinite(current)?current:0)+1);
     document.getElementById('positionsNote').textContent='Demo contracts purchased this session.';
     const details=demoTradeDetails;
+    activeDemoContractId=contractId;
+    const livePnl=document.getElementById('tradeLivePnl');
+    const pnlStatus=document.getElementById('tradePnlStatus');
+    if(livePnl){livePnl.textContent='0.00 USD';livePnl.style.color='#9fb0c5';}
+    if(pnlStatus)pnlStatus.textContent='Tracking Deriv contract '+contractId+' · waiting for live profit/loss updates…';
     requestAccountRefresh();
-    finishDemoTrade('DEMO TRADE PLACED · '+selectedContractName()+' · Stake $'+(details?details.stake.toFixed(2):'—')+' · Contract '+contractId);
+    demoTradeSocket.send(JSON.stringify({proposal_open_contract:1,contract_id:contractId,subscribe:1,req_id:75}));
+    finishDemoTrade('DEMO TRADE PLACED · '+selectedContractName()+' · Stake 
+   }
+  };
+  demoTradeSocket.onerror=()=>finishDemoTrade('The secure demo trading connection failed. Please try BUY again.');
+  demoTradeSocket.onclose=()=>{if(demoTradeBusy)finishDemoTrade('The demo connection closed before completion. Check your Deriv demo portfolio before retrying.');};
+  if(demoTradeTimeout)clearTimeout(demoTradeTimeout);
+  demoTradeTimeout=setTimeout(()=>{if(demoTradeBusy)finishDemoTrade('No purchase response arrived. Check your Deriv demo portfolio before trying again.');},20000);
+ }catch(error){finishDemoTrade('Demo trade error: '+error.message);}
+});
+
+</script>
+</body>
+</html>
++(details?details.stake.toFixed(2):'—')+' · Contract '+contractId,true);
+    demoTradeDetails=null;
    }
   };
   demoTradeSocket.onerror=()=>finishDemoTrade('The secure demo trading connection failed. Please try BUY again.');
