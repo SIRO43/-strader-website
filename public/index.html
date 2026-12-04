@@ -62,7 +62,7 @@ function straderShowTab(id,button){
 <div class="notice">Market prices will appear here after the Deriv API connection is implemented.</div>
 <div class="digit-panel">
  <h2>Last Digit Statistics</h2>
- <p class="muted" id="digitMarketLabel">Selected market · last 100 ticks</p>
+ <p class="muted" id="digitMarketLabel">Selected market · last 1,000 ticks</p>
  <div class="digit-grid" id="digitGrid">
   <div class="digit-cell"><div class="digit-number">0</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
   <div class="digit-cell"><div class="digit-number">1</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
@@ -190,9 +190,9 @@ function renderDigitStats(){
   return '<div class="digit-cell"><div class="digit-number">'+d+'</div><div class="digit-percent">'+(total?pct.toFixed(1):'—')+'%</div><div class="digit-track"><div class="digit-fill" style="width:'+pct+'%"></div></div></div>';
  }).join('');
  const label=document.getElementById('digitMarketLabel');
- if(label)label.textContent=(document.getElementById('symbol')?.selectedOptions[0]?.textContent||'Selected market')+' · last 100 ticks';
+ if(label)label.textContent=(document.getElementById('symbol')?.selectedOptions[0]?.textContent||'Selected market')+' · last 1,000 ticks';
  const status=document.getElementById('digitStatus');
- if(status)status.textContent=total+' of 100 recent ticks counted · percentages update with each new tick';
+ if(status)status.textContent=total+' of 1,000 recent ticks counted · percentages update with each new tick';
 }
 function connectDigitStats(){
  const symbol=document.getElementById('symbol')?.value;
@@ -205,14 +205,14 @@ function connectDigitStats(){
  let socket;
  try{socket=new WebSocket('wss://api.derivws.com/trading/v1/options/ws/public');digitSocket=socket;}
  catch(e){if(status)status.textContent='Could not connect to Deriv market data.';return;}
- socket.onopen=()=>socket.send(JSON.stringify({ticks_history:symbol,count:100,end:'latest',style:'ticks',req_id:601}));
+ socket.onopen=()=>socket.send(JSON.stringify({ticks_history:symbol,count:1000,end:'latest',style:'ticks',req_id:601}));
  socket.onmessage=(event)=>{
   let data;try{data=JSON.parse(event.data)}catch(e){return;}
   if(data.error){if(status)status.textContent='Deriv data unavailable: '+data.error.message;return;}
   if(data.msg_type==='history'&&data.history){
    digitPipSize=Number(data.pip_size)||2;
    const prices=Array.isArray(data.history.prices)?data.history.prices:[];
-   digitSamples=prices.slice(-100).map(price=>digitFromQuote(price,digitPipSize)).filter(d=>d!==null);
+   digitSamples=prices.slice(-1000).map(price=>digitFromQuote(price,digitPipSize)).filter(d=>d!==null);
    renderDigitStats();
    socket.send(JSON.stringify({ticks:symbol,subscribe:1,req_id:602}));
    return;
@@ -220,7 +220,7 @@ function connectDigitStats(){
   if(data.msg_type==='tick'&&data.tick&&data.tick.quote!==undefined){
    digitPipSize=Number(data.tick.pip_size)||digitPipSize;
    const digit=digitFromQuote(data.tick.quote,digitPipSize);
-   if(digit!==null){digitSamples.push(digit);if(digitSamples.length>100)digitSamples.shift();renderDigitStats();}
+   if(digit!==null){digitSamples.push(digit);if(digitSamples.length>1000)digitSamples.shift();renderDigitStats();}
   }
  };
  socket.onerror=()=>{if(status)status.textContent='Live digit feed connection failed.';};
