@@ -38,7 +38,8 @@ export default {
       return Response.json({ok:true,service:"STRADER",runtime:"cloudflare-worker",derivOAuth:"configured"}, {headers:{"Cache-Control":"no-store"}});
     }
 
-    if (url.pathname === "/auth/deriv" && request.method === "GET") {
+    if ((url.pathname === "/auth/deriv" || url.pathname === "/auth/deriv/register") && request.method === "GET") {
+      const isRegistration = url.pathname === "/auth/deriv/register";
       const state = randomString(32);
       const verifier = randomString(64);
       const challenge = await challengeFor(verifier);
@@ -48,6 +49,10 @@ export default {
       auth.searchParams.set("client_id",APP_ID);
       auth.searchParams.set("redirect_uri",REDIRECT_URI);
       auth.searchParams.set("scope","trade account_manage");
+      if (isRegistration) {
+        auth.searchParams.set("prompt","registration");
+        auth.searchParams.set("t","Z5947N6BZN24");
+      }
       auth.searchParams.set("state",state);
       auth.searchParams.set("code_challenge",challenge);
       auth.searchParams.set("code_challenge_method","S256");
