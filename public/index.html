@@ -589,7 +589,7 @@ document.getElementById('plan').addEventListener('click',async()=>{
     if(pnlStatus)pnlStatus.textContent='Tracking Deriv contract '+contractId+' · waiting for live profit/loss updates…';
     requestAccountRefresh();
     demoTradeSocket.send(JSON.stringify({proposal_open_contract:1,contract_id:contractId,subscribe:1,req_id:75}));
-    finishDemoTrade('TRADE PLACED · '+selectedContractName()+' · Stake '+(details?details.stake.toFixed(2):'—')+' · Contract '+contractId,true); demoTradeDetails=null;
+    finishDemoTrade(accountType==='real'?'':'TRADE PLACED · '+selectedContractName()+' · Stake '+(details?details.stake.toFixed(2):'—')+' · Contract '+contractId,true); demoTradeDetails=null;
    }
   };
   demoTradeSocket.onerror=()=>finishDemoTrade('The secure trading connection failed. Please try BUY again.');
