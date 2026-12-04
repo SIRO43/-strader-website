@@ -48,10 +48,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 20px}
 </style>
 </head>
 <body>
-<header><div class="logo">STRADER</div><div class="status">TRADING WORKSPACE · DEMO INTERFACE</div></header>
+<header><div class="logo">STRADER</div><div class="status" id="workspaceMode">TRADING WORKSPACE · DEMO ACCOUNT</div></header>
 <main>
 <section class="welcome"><h1>Welcome to STRADER</h1><p>Your trading workspace for market analysis and trade planning.</p></section>
-<div class="account-switch" role="group" aria-label="Dashboard account"><button type="button" id="dashboardDemo" class="account-choice active" onclick="setDashboardAccount('demo')">DEMO</button><button type="button" id="dashboardReal" class="account-choice" onclick="setDashboardAccount('real')">REAL</button></div>
+<div class="account-switch" role="group" aria-label="Dashboard account"><button type="button" id="dashboardDemo" class="account-choice active" onclick="setDashboardAccount('demo')">DEMO</button><button type="button" id="dashboardReal" data-account="real" class="account-choice" onclick="setDashboardAccount('real')">REAL</button></div>
 <section class="grid">
 <div class="panel"><div class="muted">Account balance</div><div class="metric" id="balanceMetric">—</div><div class="muted" id="balanceNote">Connect Deriv to load account data</div></div>
 <div class="panel"><div class="muted">Open positions</div><div class="metric" id="positionsMetric">—</div><div class="muted" id="positionsNote">Live account connection required</div></div>
@@ -340,6 +340,7 @@ function setDashboardAccount(type){
  const realButton=document.getElementById('dashboardReal');
  if(demoButton){demoButton.classList.toggle('active',normalized==='demo');demoButton.setAttribute('aria-pressed',String(normalized==='demo'));}
  if(realButton){realButton.classList.toggle('active',normalized==='real');realButton.setAttribute('aria-pressed',String(normalized==='real'));}
+ const modeLabel=document.getElementById('workspaceMode');if(modeLabel)modeLabel.textContent='TRADING WORKSPACE · '+normalized.toUpperCase()+' ACCOUNT';
  const balanceSelector=document.getElementById('balanceAccountSelect');
  if(balanceSelector&&Array.from(balanceSelector.options).some(o=>o.value===normalized))balanceSelector.value=normalized;
  const tradeSelector=document.getElementById('accountType');
@@ -347,6 +348,7 @@ function setDashboardAccount(type){
  const matching=derivAccounts.find(a=>String(a.account_type||'').toLowerCase()===normalized);
  if(matching)connectBalanceAccount(matching);
  else{
+  if(accountDataSocket){try{accountDataSocket.close()}catch(e){}accountDataSocket=null;}
   document.getElementById('balanceMetric').textContent='—';
   document.getElementById('balanceNote').textContent=normalized.toUpperCase()+' account not connected or unavailable';
   document.getElementById('positionsMetric').textContent='—';
