@@ -172,10 +172,15 @@ loadVolatilityMarkets();
 let digitSocket=null;
 let digitSamples=[];
 let digitPipSize=2;
+let digitReconnectTimer=null;
+let digitPingTimer=null;
+let digitReconnectDelay=1000;
+let digitConnectionKey=0;
 function digitFromQuote(quote,pipSize){
  const value=Number(quote);
  if(!Number.isFinite(value))return null;
- const fixed=value.toFixed(Math.max(0,Math.min(10,Number(pipSize)||0)));
+ const precision=Math.max(0,Math.min(10,Number(pipSize)||0));
+ const fixed=value.toFixed(precision);
  const last=fixed.replace(/[.]/g,'').slice(-1);
  return last===''?null:Number(last);
 }
@@ -190,41 +195,76 @@ function renderDigitStats(){
   return '<div class="digit-cell"><div class="digit-number">'+d+'</div><div class="digit-percent">'+(total?pct.toFixed(1):'—')+'%</div><div class="digit-track"><div class="digit-fill" style="width:'+pct+'%"></div></div></div>';
  }).join('');
  const label=document.getElementById('digitMarketLabel');
- if(label)label.textContent=(document.getElementById('symbol')?.selectedOptions[0]?.textContent||'Selected market')+' · last 1,000 ticks';
+ if(label)label.textContent=(document.getElementById('symbol')?.selectedOptions[0]?.textContent||'Selected market')+' · latest 1,000 ticks';
  const status=document.getElementById('digitStatus');
- if(status)status.textContent=total+' of 1,000 recent ticks counted · percentages update with each new tick';
+ if(status)status.textContent=total+' of 1,000 ticks loaded · live Deriv feed';
+}
+function stopDigitConnection(){
+ if(digitReconnectTimer){clearTimeout(digitReconnectTimer);digitReconnectTimer=null;}
+ if(digitPingTimer){clearInterval(digitPingTimer);digitPingTimer=null;}
+ if(digitSocket){const old=digitSocket;digitSocket=null;old.onclose=null;try{old.close();}catch(e){}}
 }
 function connectDigitStats(){
  const symbol=document.getElementById('symbol')?.value;
  if(!symbol)return;
- if(digitSocket){try{digitSocket.close()}catch(e){}}
+ const connectionKey=++digitConnectionKey;
+ stopDigitConnection();
  digitSamples=[];
  renderDigitStats();
  const status=document.getElementById('digitStatus');
- if(status)status.textContent='Loading recent ticks for '+symbol+'…';
+ if(status)status.textContent='Connecting directly to Deriv for '+symbol+'…';
  let socket;
  try{socket=new WebSocket('wss://api.derivws.com/trading/v1/options/ws/public');digitSocket=socket;}
- catch(e){if(status)status.textContent='Could not connect to Deriv market data.';return;}
- socket.onopen=()=>socket.send(JSON.stringify({ticks_history:symbol,count:1000,end:'latest',style:'ticks',req_id:601}));
+ catch(e){if(status)status.textContent='Could not open Deriv market-data connection.';return;}
+ socket.onopen=()=>{
+  if(connectionKey!==digitConnectionKey)return;
+  digitReconnectDelay=1000;
+  if(status)status.textContent='Connected to Deriv · loading the latest 1,000 ticks…';
+  // Ask Deriv for history and attach the live subscription to the same request.
+  socket.send(JSON.stringify({ticks_history:symbol,count:1000,end:'latest',style:'ticks',subscribe:1,req_id:601}));
+  digitPingTimer=setInterval(()=>{
+   if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({ping:1}));
+  },30000);
+ };
  socket.onmessage=(event)=>{
+  if(connectionKey!==digitConnectionKey)return;
   let data;try{data=JSON.parse(event.data)}catch(e){return;}
-  if(data.error){if(status)status.textContent='Deriv data unavailable: '+data.error.message;return;}
+  if(data.error){
+   if(status)status.textContent='Deriv feed message: '+data.error.message;
+   return;
+  }
   if(data.msg_type==='history'&&data.history){
-   digitPipSize=Number(data.pip_size)||2;
+   digitPipSize=Number(data.pip_size)||digitPipSize;
    const prices=Array.isArray(data.history.prices)?data.history.prices:[];
    digitSamples=prices.slice(-1000).map(price=>digitFromQuote(price,digitPipSize)).filter(d=>d!==null);
    renderDigitStats();
-   socket.send(JSON.stringify({ticks:symbol,subscribe:1,req_id:602}));
+   if(status)status.textContent=digitSamples.length+' of 1,000 historical ticks loaded · waiting for live Deriv updates';
    return;
   }
   if(data.msg_type==='tick'&&data.tick&&data.tick.quote!==undefined){
    digitPipSize=Number(data.tick.pip_size)||digitPipSize;
    const digit=digitFromQuote(data.tick.quote,digitPipSize);
-   if(digit!==null){digitSamples.push(digit);if(digitSamples.length>1000)digitSamples.shift();renderDigitStats();}
+   if(digit!==null){
+    digitSamples.push(digit);
+    if(digitSamples.length>1000)digitSamples.shift();
+    renderDigitStats();
+    if(status)status.textContent='Live from Deriv · rolling '+digitSamples.length+'/1,000 ticks';
+   }
   }
  };
- socket.onerror=()=>{if(status)status.textContent='Live digit feed connection failed.';};
- socket.onclose=()=>{if(digitSocket===socket&&status&&digitSamples.length===0)status.textContent='Digit feed disconnected. Change market to reconnect.';};
+ socket.onerror=()=>{
+  if(connectionKey===digitConnectionKey&&status)status.textContent='Deriv connection interrupted · attempting to reconnect…';
+ };
+ socket.onclose=()=>{
+  if(connectionKey!==digitConnectionKey)return;
+  if(digitPingTimer){clearInterval(digitPingTimer);digitPingTimer=null;}
+  digitSocket=null;
+  if(status)status.textContent='Deriv connection lost · reconnecting automatically…';
+  digitReconnectTimer=setTimeout(()=>{
+   if(connectionKey===digitConnectionKey)connectDigitStats();
+  },digitReconnectDelay);
+  digitReconnectDelay=Math.min(digitReconnectDelay*2,30000);
+ };
 }
 document.getElementById('symbol')?.addEventListener('change',connectDigitStats);
 connectDigitStats();
