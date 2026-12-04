@@ -419,7 +419,7 @@ function loadDerivContractTypes(){
  });
  select.value=['CALL','PUT','DIGITOVER','DIGITUNDER','DIGITEVEN','DIGITODD','DIGITMATCH','DIGITDIFF','ACCU'].includes(previous)?previous:'CALL';
  updateBarrierField();updateTradeButton();
- setDemoMessage('Deriv contracts: Rise/Fall, Over/Under, Even/Odd, Matches/Differs and Accumulator.');
+ setDemoMessage('');
 }
 function updateBarrierField(){
  const direction=document.getElementById('direction').value;
