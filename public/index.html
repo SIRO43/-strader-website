@@ -298,10 +298,18 @@ async function loadDerivAccount(){
  const positions=document.getElementById('positionsMetric');
  const positionsNote=document.getElementById('positionsNote');
  try{
-  const session=await fetch('/api/session',{cache:'no-store'}).then(r=>r.json());
-  if(!session.authenticated)return;
+  const sessionResponse=await fetch('/api/session',{cache:'no-store',credentials:'same-origin'});
+  if(!sessionResponse.ok)throw new Error('STRADER session check failed (HTTP '+sessionResponse.status+').');
+  const session=await sessionResponse.json();
+  if(!session.authenticated){
+   status.textContent='Not connected';status.style.color='#f4c66a';
+   statusNote.textContent='Connect your Deriv account to authorize STRADER.';
+   balance.textContent='—';balanceNote.textContent='Waiting for secure Deriv sign-in';
+   positions.textContent='—';positionsNote.textContent='Connect Deriv to load open positions';
+   return;
+  }
   status.textContent='Authorized';status.style.color='#00d084';statusNote.textContent='Loading Deriv account details…';
-  const accountResponse=await fetch('/api/deriv/accounts',{cache:'no-store'});
+  const accountResponse=await fetch('/api/deriv/accounts',{cache:'no-store',credentials:'same-origin'});
   const accountPayload=await accountResponse.json();
   if(!accountResponse.ok)throw new Error((accountPayload.errors&&accountPayload.errors[0]&&accountPayload.errors[0].message)||accountPayload.error||'Could not load Deriv accounts');
   const accounts=Array.isArray(accountPayload.data)?accountPayload.data:(accountPayload.data?[accountPayload.data]:[]);
@@ -312,7 +320,7 @@ async function loadDerivAccount(){
    balance.textContent=listedBalance.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+' '+(account.currency||'');
    balanceNote.textContent=(String(account.account_type||'Deriv').toUpperCase())+' account balance · '+(account.account_id||'');
   }
-  const otpResponse=await fetch('/api/deriv/otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account_id:account.account_id})});
+  const otpResponse=await fetch('/api/deriv/otp',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({account_id:account.account_id})});
   const otpPayload=await otpResponse.json();
   if(!otpResponse.ok||!otpPayload.data||!otpPayload.data.url)throw new Error((otpPayload.errors&&otpPayload.errors[0]&&otpPayload.errors[0].message)||otpPayload.error||'Could not open the secure Deriv account connection');
   statusNote.textContent='Connected to '+(account.account_type||'Deriv')+' account '+(account.account_id||'');
