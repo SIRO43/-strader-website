@@ -52,6 +52,8 @@ export default {
       if (isRegistration) {
         auth.searchParams.set("prompt","registration");
         auth.searchParams.set("t","Z5947N6BZN24");
+        auth.searchParams.set("utm_campaign","strader");
+        auth.searchParams.set("utm_medium","affiliate");
       }
       auth.searchParams.set("state",state);
       auth.searchParams.set("code_challenge",challenge);
