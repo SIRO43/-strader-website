@@ -713,11 +713,17 @@ document.getElementById('loadMarkupStats')?.addEventListener('click',async()=>{
   const result=await response.json();
   if(!response.ok)throw new Error(result.details||result.error||'Could not load the report.');
   const d=result.data||{};
+  const requiredFields=['total_app_markup_usd','total_volume_usd','total_payout_usd','total_contract_count','total_client_count'];
+  const missing=requiredFields.filter(field=>d[field]===undefined||d[field]===null||!Number.isFinite(Number(d[field])));
+  if(missing.length){
+   const received=Object.keys(d).join(', ')||'no data fields';
+   throw new Error('Deriv responded, but its data did not match the expected markup report. Missing: '+missing.join(', ')+'. Received: '+received+'. No totals were estimated or substituted.');
+  }
   document.getElementById('markupTotal').textContent=formatMarkupMoney(d.total_app_markup_usd);
   document.getElementById('markupVolume').textContent=formatMarkupMoney(d.total_volume_usd);
   document.getElementById('markupPayout').textContent=formatMarkupMoney(d.total_payout_usd);
-  document.getElementById('markupContracts').textContent=Number(d.total_contract_count||0).toLocaleString();
-  document.getElementById('markupClients').textContent=Number(d.total_client_count||0).toLocaleString();
+  document.getElementById('markupContracts').textContent=Number(d.total_contract_count).toLocaleString();
+  document.getElementById('markupClients').textContent=Number(d.total_client_count).toLocaleString();
   const host=document.getElementById('markupBreakdown');host.replaceChildren();
   const rows=Array.isArray(d.breakdown)?d.breakdown:[];
   if(!rows.length){host.textContent='Deriv returned no application breakdown for this period.';}
