@@ -74,19 +74,19 @@ export default {
         const errorCode = String(error).replace(/[^a-zA-Z0-9_.-]/g,"").slice(0,80) || "unknown_error";
         const errorDescription = String(url.searchParams.get("error_description") || "").replace(/[^a-zA-Z0-9 .,;:_()\-]/g,"").slice(0,180);
         const detail = `Deriv authorization was declined or could not be completed. Error: ${errorCode}${errorDescription ? `. Details: ${errorDescription}` : ""}. Please share this error text with STRADER support; do not share passwords or tokens.`;
-        return new Response(htmlPage("Sign-in cancelled",detail),{headers:{"Set-Cookie":clearState,"Cache-Control":"no-store"}});
+        return new Response(htmlPage("Sign-in cancelled",detail),{headers:{"Content-Type":"text/html; charset=utf-8","Set-Cookie":clearState,"Cache-Control":"no-store"}});
       }
       const code = url.searchParams.get("code");
       const returnedState = url.searchParams.get("state");
       if (!oauthCookie || !code || !returnedState) {
-        return new Response(htmlPage("Sign-in could not be verified","The authorization response was incomplete. Please start again from STRADER."),{status:400,headers:{"Set-Cookie":clearState}});
+        return new Response(htmlPage("Sign-in could not be verified","The authorization response was incomplete. Please start again from STRADER."),{status:400,headers:{"Content-Type":"text/html; charset=utf-8","Set-Cookie":clearState}});
       }
       let saved;
       try { saved = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(oauthCookie.replace(/-/g,"+").replace(/_/g,"/")), c => c.charCodeAt(0)))); } catch {
-        return new Response(htmlPage("Sign-in could not be verified","Your temporary sign-in session was invalid. Please start again."),{status:400,headers:{"Set-Cookie":clearState}});
+        return new Response(htmlPage("Sign-in could not be verified","Your temporary sign-in session was invalid. Please start again."),{status:400,headers:{"Content-Type":"text/html; charset=utf-8","Set-Cookie":clearState}});
       }
       if (!saved.state || saved.state !== returnedState || !saved.verifier) {
-        return new Response(htmlPage("Security check failed","The sign-in state did not match. Please start again."),{status:400,headers:{"Set-Cookie":clearState}});
+        return new Response(htmlPage("Security check failed","The sign-in state did not match. Please start again."),{status:400,headers:{"Content-Type":"text/html; charset=utf-8","Set-Cookie":clearState}});
       }
       const body = new URLSearchParams({
         grant_type:"authorization_code",
@@ -104,10 +104,10 @@ export default {
         try { tokenResponse = JSON.parse(raw); } catch { tokenResponse = {error:"non_json_response"}; }
         if (!response.ok || !tokenResponse.access_token) {
           const reason = String(tokenResponse.error || tokenResponse.code || "token_exchange_rejected").slice(0,100);
-          return new Response(htmlPage("Deriv connection failed",`Deriv rejected the token exchange (HTTP ${tokenStatus}; ${reason}). No password or access token is displayed. Please restart sign-in to try again.`),{status:502,headers:{"Set-Cookie":clearState,"Cache-Control":"no-store"}});
+          return new Response(htmlPage("Deriv connection failed",`Deriv rejected the token exchange (HTTP ${tokenStatus}; ${reason}). No password or access token is displayed. Please restart sign-in to try again.`),{status:502,headers:{"Content-Type":"text/html; charset=utf-8","Set-Cookie":clearState,"Cache-Control":"no-store"}});
         }
       } catch {
-        return new Response(htmlPage("Deriv connection failed","STRADER could not reach Deriv's token service. Please try connecting again."),{status:502,headers:{"Set-Cookie":clearState,"Cache-Control":"no-store"}});
+        return new Response(htmlPage("Deriv connection failed","STRADER could not reach Deriv's token service. Please try connecting again."),{status:502,headers:{"Content-Type":"text/html; charset=utf-8","Set-Cookie":clearState,"Cache-Control":"no-store"}});
       }
       const maxAge = Math.max(60,Math.min(Number(tokenResponse.expires_in)||3600,2592000));
       const tokenCookie = `strader_session=${tokenResponse.access_token}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
