@@ -318,46 +318,7 @@ document.getElementById('plan').addEventListener('click',async()=>{
     document.getElementById('positionsNote').textContent='Demo contracts purchased this session.';
     const details=demoTradeDetails;
     requestAccountRefresh();
-    finishDemoTrade('DEMO TRADE PLACED · '+selectedContractName()+' · Stake 
-   }
-  };
-  demoTradeSocket.onerror=()=>finishDemoTrade('The secure demo trading connection failed. Please try BUY again.');
-  demoTradeSocket.onclose=()=>{if(demoTradeBusy)finishDemoTrade('The demo connection closed before completion. Check your Deriv demo portfolio before retrying.');};
-  if(demoTradeTimeout)clearTimeout(demoTradeTimeout);
-  demoTradeTimeout=setTimeout(()=>{if(demoTradeBusy)finishDemoTrade('No purchase response arrived. Check your Deriv demo portfolio before trying again.');},20000);
- }catch(error){finishDemoTrade('Demo trade error: '+error.message);}
-});
-
-</script>
-</body>
-</html>
-+(details?details.stake.toFixed(2):'—')+' · Contract '+contractId);
-   }
-  };
-  demoTradeSocket.onerror=()=>finishDemoTrade('The secure demo trading connection failed. Please try BUY again.');
-  demoTradeSocket.onclose=()=>{if(demoTradeBusy)finishDemoTrade('The demo connection closed before completion. Check your Deriv demo portfolio before retrying.');};
-  if(demoTradeTimeout)clearTimeout(demoTradeTimeout);
-  demoTradeTimeout=setTimeout(()=>{if(demoTradeBusy)finishDemoTrade('No purchase response arrived. Check your Deriv demo portfolio before trying again.');},20000);
- }catch(error){finishDemoTrade('Demo trade error: '+error.message);}
-});
-
-</script>
-</body>
-</html>
-+(details?details.stake.toFixed(2):'—')+' · Contract '+contractId);
-   }
-  };
-  demoTradeSocket.onerror=()=>finishDemoTrade('The secure demo trading connection failed. Please try BUY again.');
-  demoTradeSocket.onclose=()=>{if(demoTradeBusy)finishDemoTrade('The demo connection closed before completion. Check your Deriv demo portfolio before retrying.');};
-  if(demoTradeTimeout)clearTimeout(demoTradeTimeout);
-  demoTradeTimeout=setTimeout(()=>{if(demoTradeBusy)finishDemoTrade('No purchase response arrived. Check your Deriv demo portfolio before trying again.');},20000);
- }catch(error){finishDemoTrade('Demo trade error: '+error.message);}
-});
-
-</script>
-</body>
-</html>
-+(details?details.stake.toFixed(2):'—')+' · Contract '+contractId);
+    finishDemoTrade('DEMO TRADE PLACED · '+selectedContractName()+' · Stake $'+(details?details.stake.toFixed(2):'—')+' · Contract '+contractId);
    }
   };
   demoTradeSocket.onerror=()=>finishDemoTrade('The secure demo trading connection failed. Please try BUY again.');
