@@ -305,7 +305,20 @@ function drawPriceChart(){
  }
  const range=document.getElementById('priceChartRange');if(range)range.textContent=formatMarketQuote(lo,digitPipSize)+' – '+formatMarketQuote(hi,digitPipSize);
 }
-function recordPriceTick(quote,pip){const v=Number(quote);if(!Number.isFinite(v))return;digitPipSize=Number(pip)||digitPipSize;priceSamples.push({value:v});if(priceSamples.length>120)priceSamples.shift();const el=document.getElementById('priceCurrent');if(el)el.textContent=formatMarketQuote(v,digitPipSize);const st=document.getElementById('priceChartStatus');if(st)st.textContent='Live Deriv prices · '+priceSamples.length+' points';drawPriceChart();}
+let priceChartFramePending=false;
+function schedulePriceChartDraw(){
+ if(priceChartFramePending)return;
+ priceChartFramePending=true;
+ requestAnimationFrame(()=>{priceChartFramePending=false;drawPriceChart();});
+}
+function recordPriceTick(quote,pip){
+ const v=Number(quote);if(!Number.isFinite(v))return;
+ digitPipSize=Number(pip)||digitPipSize;
+ priceSamples.push({value:v});if(priceSamples.length>120)priceSamples.shift();
+ const el=document.getElementById('priceCurrent');if(el)el.textContent=formatMarketQuote(v,digitPipSize);
+ const st=document.getElementById('priceChartStatus');if(st)st.textContent='Live Deriv prices · '+priceSamples.length+' points';
+ schedulePriceChartDraw();
+}
 window.addEventListener('resize',drawPriceChart);
 
 let digitSocket=null;
@@ -380,7 +393,11 @@ function connectDigitStats(){
    digitPipSize=Number(data.pip_size)||digitPipSize;
    const prices=Array.isArray(data.history.prices)?data.history.prices:[];
    digitSamples=prices.slice(-1000).map(price=>digitFromQuote(price,digitPipSize)).filter(d=>d!==null);
-   priceSamples=[];prices.slice(-120).forEach(price=>recordPriceTick(price,digitPipSize));
+   priceSamples=prices.slice(-120).map(price=>({value:Number(price)})).filter(point=>Number.isFinite(point.value));
+   const latest=priceSamples.length?priceSamples[priceSamples.length-1].value:null;
+   const current=document.getElementById('priceCurrent');if(current&&latest!==null)current.textContent=formatMarketQuote(latest,digitPipSize);
+   const chartStatus=document.getElementById('priceChartStatus');if(chartStatus)chartStatus.textContent='Live Deriv prices · '+priceSamples.length+' points';
+   drawPriceChart();
    renderDigitStats();
    if(status)status.textContent=digitSamples.length+' of 1,000 historical ticks loaded · waiting for live Deriv updates';
    return;
