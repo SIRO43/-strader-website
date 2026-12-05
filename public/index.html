@@ -396,6 +396,8 @@ let digitSamples=[];
 let digitPipSize=2;
 let digitReconnectTimer=null;
 let digitPingTimer=null;
+let digitFreshnessTimer=null;
+let lastDigitTickAt=0;
 let digitReconnectDelay=1000;
 let digitConnectionKey=0;
 function digitFromQuote(quote,pipSize){
@@ -434,6 +436,7 @@ function renderDigitStats(){
 function stopDigitConnection(){
  if(digitReconnectTimer){clearTimeout(digitReconnectTimer);digitReconnectTimer=null;}
  if(digitPingTimer){clearInterval(digitPingTimer);digitPingTimer=null;}
+ if(digitFreshnessTimer){clearInterval(digitFreshnessTimer);digitFreshnessTimer=null;}
  if(digitSocket){const old=digitSocket;digitSocket=null;old.onclose=null;try{old.close();}catch(e){}}
 }
 function connectDigitStats(){
@@ -442,6 +445,10 @@ function connectDigitStats(){
  const connectionKey=++digitConnectionKey;
  stopDigitConnection();
  digitSamples=[];
+ priceSamples=[];
+ const current=document.getElementById('priceCurrent');if(current)current.textContent='—';
+ const chartStatus=document.getElementById('priceChartStatus');if(chartStatus)chartStatus.textContent='Connecting to live Deriv feed…';
+ drawPriceChart();
  renderDigitStats();
  const status=document.getElementById('digitStatus');
  if(status)status.textContent='Connecting directly to Deriv for '+symbol+'…';
@@ -451,12 +458,20 @@ function connectDigitStats(){
  socket.onopen=()=>{
   if(connectionKey!==digitConnectionKey)return;
   digitReconnectDelay=1000;
+  lastDigitTickAt=Date.now();
   if(status)status.textContent='Connected to Deriv · loading the latest 1,000 ticks…';
   // Ask Deriv for history and attach the live subscription to the same request.
   socket.send(JSON.stringify({ticks_history:symbol,count:1000,end:'latest',style:'ticks',subscribe:1,req_id:601}));
   digitPingTimer=setInterval(()=>{
    if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({ping:1}));
-  },30000);
+  },20000);
+  digitFreshnessTimer=setInterval(()=>{
+   if(document.visibilityState==='hidden'||socket.readyState!==WebSocket.OPEN)return;
+   if(Date.now()-lastDigitTickAt>20000){
+    if(status)status.textContent='Live feed delayed · reconnecting to Deriv…';
+    try{socket.close();}catch(e){}
+   }
+  },5000);
  };
  socket.onmessage=(event)=>{
   if(connectionKey!==digitConnectionKey)return;
@@ -479,6 +494,7 @@ function connectDigitStats(){
    return;
   }
   if(data.msg_type==='tick'&&data.tick&&data.tick.quote!==undefined){
+   lastDigitTickAt=Date.now();
    digitPipSize=Number(data.tick.pip_size)||digitPipSize;
    recordPriceTick(data.tick.quote,digitPipSize);
    straderBotLastTickAt=Date.now();
@@ -507,6 +523,13 @@ function connectDigitStats(){
  };
 }
 document.getElementById('symbol')?.addEventListener('change',connectDigitStats);
+window.addEventListener('online',()=>{if(document.visibilityState!=='hidden')connectDigitStats();});
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState!=='visible')return;
+ if(!digitSocket||digitSocket.readyState!==WebSocket.OPEN||Date.now()-lastDigitTickAt>20000){
+  connectDigitStats();
+ }
+});
 connectDigitStats();
 
 
