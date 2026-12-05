@@ -716,9 +716,12 @@ document.getElementById('plan').addEventListener('click',async()=>{
     const pnlStatus=document.getElementById('tradePnlStatus');
     if(livePnl){livePnl.textContent='0.00 USD';livePnl.style.color='#9fb0c5';}
     if(pnlStatus)pnlStatus.textContent='Tracking Deriv contract '+contractId+' · waiting for live profit/loss updates…';
-    requestAccountRefresh();
+    // Confirm the order in the UI immediately; account refresh must never hold the trade button in a loading state.
     demoTradeSocket.send(JSON.stringify({proposal_open_contract:1,contract_id:contractId,subscribe:1,req_id:75}));
-    finishDemoTrade(accountType==='real'?'':'TRADE PLACED · '+selectedContractName()+' · Stake '+(details?details.stake.toFixed(2):'—')+' · Contract '+contractId,true); demoTradeDetails=null;
+    finishDemoTrade(accountType==='real'?'TRADE PLACED · '+selectedContractName()+' · Stake '+(details?details.stake.toFixed(2):'—')+' · Contract '+contractId:'TRADE PLACED · '+selectedContractName()+' · Stake '+(details?details.stake.toFixed(2):'—')+' · Contract '+contractId,true);
+    demoTradeDetails=null;
+    // Refresh balance in the background only after the purchase UI has been released.
+    setTimeout(()=>requestAccountRefresh(),0);
    }
   };
   demoTradeSocket.onerror=()=>finishDemoTrade('The secure trading connection failed. Please try BUY again.');
