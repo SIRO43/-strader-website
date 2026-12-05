@@ -701,6 +701,7 @@ function evaluateStraderBot(quote){
  if(!straderBotRunning||straderBotPending||demoTradeBusy||activeDemoContractId)return;
  if(!straderBotLastTickAt||Date.now()-straderBotLastTickAt>5000){setStraderBotStatus('Running · waiting for live tick','No fresh Deriv tick received. No order will be placed until data resumes.');return;}
  const config=getStraderBlocklyConfig();
+ if(!config.valid){stopStraderBot('Your block strategy needs a live-tick block, an entry condition, and a buy action.');return;}
  const loss=config.loss,limit=config.maxTrades,target=config.takeProfit;
  if(straderBotProfit<=-loss){stopStraderBot('Maximum session loss reached.');return;}if(target>0&&straderBotProfit>=target){stopStraderBot('Session profit target reached.');return;}if(straderBotTrades>=limit){stopStraderBot('Maximum trade count reached.');return;}
  let direction=config.direction==='TAB'?document.getElementById('direction').value:config.direction;const rule=config.rule;
@@ -714,7 +715,7 @@ function evaluateStraderBot(quote){
   if((rule==='even'&&digit%2!==0)||(rule==='odd'&&digit%2!==1)){setStraderBotStatus('Running · checking digit','Waiting for '+rule+' last digit.');return;}
   direction=rule==='even'?'DIGITEVEN':'DIGITODD';
  }else setStraderBotStatus('Running · ready','Using the contract selected in the Trade tab.');
- if(rule!=='selected'){document.getElementById('direction').value=direction;updateBarrierField();updateTradeButton();}
+ if(direction!==document.getElementById('direction').value){document.getElementById('direction').value=direction;updateBarrierField();updateTradeButton();}
  const stake=config.stake;if(!Number.isFinite(stake)||stake<0.35||stake>10){stopStraderBot('Stake must be between $0.35 and $10.');return;}
  document.getElementById('stake').value=stake.toFixed(2);straderBotPending=true;
  setStraderBotStatus('Placing trade','Submitting '+selectedContractName()+' on '+selectedBalanceAccount.toUpperCase()+' account.');document.getElementById('plan').click();
@@ -1200,17 +1201,17 @@ function getStraderBlocklyConfig(){
  const fallback={rule:'ma',direction:'TAB',stake:Number(document.getElementById('botstake')?.value||1),loss:Number(document.getElementById('maxloss')?.value||10),takeProfit:Number(document.getElementById('botTakeProfit')?.value||0),maxTrades:Number(document.getElementById('botMaxTrades')?.value||5),restart:'continue'};
  if(!straderBlocklyWorkspace)return fallback;
  const root=straderBlocklyWorkspace.getTopBlocks(true).find(b=>b.type==='strader_on_tick');
- if(!root)return fallback;
- let rule=fallback.rule,direction='TAB',stake=fallback.stake,loss=fallback.loss,takeProfit=fallback.takeProfit,maxTrades=fallback.maxTrades,restart='continue';
+ if(!root)return {...fallback,valid:false};
+ let rule=fallback.rule,direction='TAB',stake=fallback.stake,loss=fallback.loss,takeProfit=fallback.takeProfit,maxTrades=fallback.maxTrades,restart='continue',hasEntry=false,hasBuy=false;
  let block=root.getInputTargetBlock('DO'),seen=new Set();
  while(block&&!seen.has(block.id)){seen.add(block.id);
-  if(block.type==='strader_entry_condition')rule=block.getFieldValue('RULE')||rule;
-  if(block.type==='strader_buy_action'){direction=block.getFieldValue('DIRECTION')||direction;stake=Number(block.getFieldValue('STAKE'))||stake;}
+  if(block.type==='strader_entry_condition'){rule=block.getFieldValue('RULE')||rule;hasEntry=true;}
+  if(block.type==='strader_buy_action'){direction=block.getFieldValue('DIRECTION')||direction;stake=Number(block.getFieldValue('STAKE'))||stake;hasBuy=true;}
   if(block.type==='strader_risk_settings'){loss=Number(block.getFieldValue('LOSS'));takeProfit=Number(block.getFieldValue('PROFIT'));maxTrades=Number(block.getFieldValue('TRADES'));}
   if(block.type==='strader_restart_rule')restart=block.getFieldValue('RESTART')||restart;
   block=block.getNextBlock();
  }
- return {rule,direction,stake,loss,takeProfit,maxTrades,restart};
+ return {rule,direction,stake,loss,takeProfit,maxTrades,restart,valid:hasEntry&&hasBuy};
 }
 function updateStraderBlocklySummary(){
  const c=getStraderBlocklyConfig(),labels={ma:'5 / 15 moving-average crossover',even:'even last digit',odd:'odd last digit',selected:'every live tick'},directions={TAB:selectedContractName(),CALL:'Rise',PUT:'Fall',DIGITOVER:'Over',DIGITUNDER:'Under',DIGITEVEN:'Even',DIGITODD:'Odd',DIGITMATCH:'Matches',DIGITDIFF:'Differs',ACCU:'Accumulator'};
@@ -1521,7 +1522,7 @@ function initStraderBlockly(){
   {kind:'category',name:'Risk management',colour:'#f0a23b',contents:[{kind:'block',type:'strader_risk_settings'}]},
   {kind:'category',name:'Control',colour:'#38a9dc',contents:[{kind:'block',type:'strader_restart_rule'}]}
  ]};
- straderBlocklyWorkspace=Blockly.inject(host,{toolbox,theme:Blockly.Theme.defineTheme('straderDark',{base:Blockly.Themes.Classic,componentStyles:{workspaceBackgroundColour:'#101e30',toolboxBackgroundColour:'#14263b',toolboxForegroundColour:'#eaf1fa',flyoutBackgroundColour:'#172a40',flyoutForegroundColour:'#eaf1fa',flyoutOpacity:1,scrollbarColour:'#61758d',insertionMarkerColour:'#ffffff',insertionMarkerOpacity:0.25,markerColour:'#ffffff',cursorColour:'#ffffff'}}),grid:{spacing:20,length:3,colour:'#263c55',snap:true},zoom:{controls:true,wheel:true,startScale:0.9,maxScale:1.5,minScale:0.55,scaleSpeed:1.1},trashcan:true,move:{scrollbars:true,drag:true,wheel:true}});
+ straderBlocklyWorkspace=Blockly.inject(host,{toolbox,theme:Blockly.Themes.Classic,grid:{spacing:20,length:3,colour:'#263c55',snap:true},zoom:{controls:true,wheel:true,startScale:0.9,maxScale:1.5,minScale:0.55,scaleSpeed:1.1},trashcan:true,move:{scrollbars:true,drag:true,wheel:true}});
  const xml=Blockly.utils.xml.textToDom('<xml xmlns="https://developers.google.com/blockly/xml"><block type="strader_on_tick" x="24" y="24"><statement name="DO"><block type="strader_entry_condition"><field name="RULE">ma</field><next><block type="strader_buy_action"><field name="DIRECTION">TAB</field><field name="STAKE">1</field><next><block type="strader_risk_settings"><field name="LOSS">10</field><field name="PROFIT">0</field><field name="TRADES">5</field><next><block type="strader_restart_rule"><field name="RESTART">continue</field></block></next></block></next></block></next></block></statement></block></xml>');
  Blockly.Xml.domToWorkspace(xml,straderBlocklyWorkspace);
  straderBlocklyWorkspace.addChangeListener(()=>{updateStraderBlocklySummary();});
@@ -1538,6 +1539,7 @@ document.getElementById('direction')?.addEventListener('change',updateStraderBlo
 document.getElementById('botStart')?.addEventListener('click',()=>{
  if(straderBotRunning)return;
  const config=getStraderBlocklyConfig();
+ if(!config.valid){setStraderBotStatus('Cannot start','Connect the live-tick, entry-condition, and buy-action blocks in the workspace first.');return;}
  const loss=config.loss,limit=config.maxTrades,stake=config.stake,target=config.takeProfit;
  if(!Number.isFinite(loss)||loss<1||!Number.isInteger(limit)||limit<1||limit>100||!Number.isFinite(stake)||stake<0.35||stake>10||!Number.isFinite(target)||target<0){setStraderBotStatus('Cannot start','Check stake ($0.35–$10), session loss (at least $1), profit target (zero or more), and trade limit (1–100).');return;}
  if(selectedBalanceAccount==='real'&&!confirm('You selected your REAL Deriv account. Automated orders will use real money. Start the bot?'))return;
