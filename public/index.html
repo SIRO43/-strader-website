@@ -264,6 +264,7 @@ loadVolatilityMarkets();
 
 let priceSamples=[];
 let chartTradePnl=null;
+let chartTradePnlTimer=null;
 function formatMarketQuote(value,precision){const n=Number(value);return Number.isFinite(n)?n.toFixed(Math.max(0,Math.min(10,Number(precision)||0))):'—';}
 function drawPriceChart(){
  const canvas=document.getElementById('priceChart');if(!canvas)return;
@@ -699,7 +700,9 @@ document.getElementById('plan').addEventListener('click',async()=>{
       const finalIsProfit=profit>0;
       const finalAmount=finalIsProfit?profit:Number(demoTradeDetails?.stake||contract.buy_price||0);
       chartTradePnl={value:finalIsProfit?finalAmount:-finalAmount,currency,entryPrice:Number.isFinite(Number(entryRaw))?Number(entryRaw):null,currentSpot:Number.isFinite(Number(spotRaw))?Number(spotRaw):priceSamples.length?priceSamples[priceSamples.length-1].value:null};
+      if(chartTradePnlTimer)clearTimeout(chartTradePnlTimer);
       drawPriceChart();
+      chartTradePnlTimer=setTimeout(()=>{chartTradePnl=null;chartTradePnlTimer=null;drawPriceChart();},3000);
       if(straderBotPending){straderBotProfit+=profit;const bp=document.getElementById('botSessionPnl');if(bp){bp.textContent=(straderBotProfit>0?'+':'')+straderBotProfit.toFixed(2)+' '+currency;bp.style.color=straderBotProfit>0?'#00d084':(straderBotProfit<0?'#e34b5b':'#f5f8fc');}}
       demoSessionProfit+=profit;
       const session=document.getElementById('tradeSessionPnl');
