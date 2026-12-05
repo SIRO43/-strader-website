@@ -142,6 +142,23 @@ button,.action,.tab,.account-choice{touch-action:manipulation}
 /* STRADER visual bot builder */
 .strader-bot .bot-topline{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.strader-bot .bot-topline h2{margin-bottom:4px}.bot-chip{font-size:10px;letter-spacing:1px;color:#8edfc1;border:1px solid #28634f;border-radius:20px;padding:6px 9px;white-space:nowrap}.bot-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin:14px 0}.bot-apply{margin:0;white-space:nowrap}.bot-workspace{display:grid;gap:10px}.bot-block{border:1px solid var(--line);border-left:4px solid #4e9df5;background:#0b1929;border-radius:10px;padding:12px}.bot-block-purple{border-left-color:#a78bfa}.bot-block-orange{border-left-color:#f0a44b}.bot-block-green{border-left-color:#00d084}.bot-block-head{display:flex;align-items:center;gap:9px;margin-bottom:8px;font-size:12px;letter-spacing:.7px}.bot-block-head span{display:grid;place-items:center;width:23px;height:23px;border-radius:6px;background:#203b59;color:#b9d9ff}.bot-block-purple .bot-block-head span{background:#352957;color:#d7c5ff}.bot-block-orange .bot-block-head span{background:#49351f;color:#ffd29c}.bot-block-green .bot-block-head span{background:#164332;color:#a6f2d1}.bot-block .row{gap:8px}.bot-readout{min-height:40px;padding:11px 9px;background:#101e30;border:1px solid var(--line);border-radius:8px;color:#d8e6f4;font-size:12px}.bot-hint{font-size:11px;color:var(--muted);line-height:1.45;margin-top:8px}.bot-summary{padding:12px;margin-top:10px;border:1px dashed #3b5875;border-radius:9px;background:#0c1b2d;font-size:12px;line-height:1.5}.bot-summary div{color:#b9c9dc;margin-top:5px}.bot-controls{margin-top:10px}.bot-controls .action{width:100%;margin-top:0;min-height:44px}.bot-stop{background:#562b35;color:#ffe0e4}.bot-monitor{margin-top:12px!important;background:#0b1929!important}.bot-monitor-head{display:flex;align-items:center;justify-content:space-between}.bot-live-dot{width:10px;height:10px;border-radius:50%;background:#64748b}.bot-live-dot.running{background:#00d084;box-shadow:0 0 0 5px #00d08422}.bot-stats{margin-top:12px}.bot-history{margin-top:12px;padding:11px;border:1px solid var(--line);border-radius:9px;background:#0b1929;font-size:12px}.bot-history #botActivity{margin-top:6px;line-height:1.5;overflow-wrap:anywhere}
 @media(max-width:600px){.strader-bot .bot-topline{flex-direction:column}.bot-toolbar{grid-template-columns:1fr}.bot-apply{width:100%;min-height:42px}.bot-block{padding:10px}.bot-block .row{grid-template-columns:repeat(2,minmax(0,1fr))}.bot-controls{grid-template-columns:1fr 1fr}.bot-readout{font-size:11px;padding:10px 7px}.bot-chip{align-self:flex-start}}
+
+/* Deriv-style visual block editor */
+.bot-workspace-deriv{display:grid;gap:12px}
+.bot-parameters,.bot-risk-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bot-parameters>div,.bot-risk-inputs>div{min-width:0}
+#blocklyWorkspace{height:520px;min-height:420px;width:100%;overflow:hidden;border:1px solid #263c55;border-radius:12px;background:#101e30}
+#blocklyWorkspace .bot-loading{padding:22px;color:#a9bad0}
+.bot-toolbar{align-items:center}
+.bot-toolbar .muted{font-size:12px;margin-top:4px}
+.blocklyToolboxDiv{background:#14263b!important;color:#eaf1fa!important}
+.blocklyTreeLabel{color:#eaf1fa!important;font-size:13px!important}
+.blocklyFlyout{fill:#14263b!important}
+.blocklyMainBackground{stroke:#263c55!important}
+.blocklyText{font-family:Arial,sans-serif!important}
+.blocklyWidgetDiv .goog-menu{background:#172a40!important;color:#fff!important}
+@media(max-width:700px){#blocklyWorkspace{height:470px;min-height:390px}.bot-parameters,.bot-risk-inputs{grid-template-columns:1fr 1fr}.bot-toolbar{align-items:flex-start;gap:10px}}
+
 </style>
 </head>
 <body>
@@ -161,6 +178,7 @@ button,.action,.tab,.account-choice{touch-action:manipulation}
 <button type="button" class="tab" data-tab="account" onclick="straderShowTab('account',this)">Account</button>
 <button type="button" class="tab" data-tab="admin" id="adminTabButton" style="display:none" onclick="straderShowTab('admin',this)">Admin</button>
 </div>
+<script src="https://unpkg.com/blockly/blockly.min.js"></script>
 <script>
 function straderShowTab(id,button){
  document.querySelectorAll('.tabs .tab').forEach(function(tab){tab.classList.toggle('active',tab===button)});
@@ -216,27 +234,21 @@ function straderShowTab(id,button){
 </section>
 <section id="bot" class="content panel strader-bot">
  <div class="bot-topline"><div><h2>STRADER Bot Builder</h2><div class="muted">Build, test and run an automated strategy using your connected Deriv account.</div></div><span class="bot-chip">VISUAL STRATEGY</span></div>
- <div class="bot-toolbar"><div><label for="botQuickStrategy">Quick strategy</label><select id="botQuickStrategy"><option value="ma">Moving average crossover</option><option value="manual">Trade selected setup</option><option value="even">Even digit entries</option><option value="odd">Odd digit entries</option></select></div><button class="action bot-apply" id="botApplyQuick" type="button">LOAD STRATEGY</button></div>
- <div class="bot-workspace">
-  <div class="bot-block bot-block-blue"><div class="bot-block-head"><span>01</span><b>TRADE PARAMETERS</b></div><div class="row">
+ <div class="bot-toolbar"><div><b>BLOCK WORKSPACE</b><div class="muted">Drag blocks from the toolbox and connect them to build your strategy.</div></div><button class="action bot-apply" id="botResetWorkspace" type="button">RESET BLOCKS</button></div>
+ <div class="bot-workspace bot-workspace-deriv">
+  <div class="bot-parameters">
    <div><label>Market</label><div class="bot-readout" id="botMarketReadout">Selected in Trade tab</div></div>
    <div><label>Contract</label><div class="bot-readout" id="botContractReadout">Selected in Trade tab</div></div>
-   <div><label for="botstake">Stake per trade (USD)</label><input id="botstake" type="number" min="0.35" max="10" step="0.01" value="1"></div>
+  </div>
+  <div class="bot-risk-inputs">
+   <div><label for="botstake">Default stake (USD)</label><input id="botstake" type="number" min="0.35" max="10" step="0.01" value="1"></div>
    <div><label for="botMaxTrades">Maximum trades</label><input id="botMaxTrades" type="number" min="1" max="100" step="1" value="5"></div>
-  </div></div>
-  <div class="bot-block bot-block-purple"><div class="bot-block-head"><span>02</span><b>PURCHASE CONDITIONS</b></div>
-   <label for="botEntryRule">Enter a trade when</label><select id="botEntryRule"><option value="ma">5 / 15 moving-average crossover · Rise or Fall</option><option value="selected">A new live tick arrives · use selected contract</option><option value="even">Last digit is even · Even contract</option><option value="odd">Last digit is odd · Odd contract</option></select>
-   <div class="bot-hint" id="botEntryHint">Waits for a fresh crossover in live Deriv prices before entering.</div>
+   <div><label for="maxloss">Stop after session loss (USD)</label><input id="maxloss" type="number" min="1" step="0.01" value="10"></div>
+   <div><label for="botTakeProfit">Stop after session profit (USD)</label><input id="botTakeProfit" type="number" min="0" step="0.01" value="0"></div>
   </div>
-  <div class="bot-block bot-block-orange"><div class="bot-block-head"><span>03</span><b>SELL / RISK CONDITIONS</b></div><div class="row">
-   <div><label for="maxloss">Stop bot after session loss (USD)</label><input id="maxloss" type="number" min="1" step="0.01" value="10"></div>
-   <div><label for="botTakeProfit">Stop bot after session profit (USD)</label><input id="botTakeProfit" type="number" min="0" step="0.01" value="0"></div>
-  </div><div class="bot-hint">Each contract follows its selected duration and settles through Deriv. The session limits stop new entries; they do not guarantee or force an early contract sale.</div></div>
-  <div class="bot-block bot-block-green"><div class="bot-block-head"><span>04</span><b>RESTART CONDITIONS</b></div>
-   <label for="botRestartRule">After a contract settles</label><select id="botRestartRule"><option value="continue">Continue when the next entry condition appears</option><option value="win">Continue after a win · stop after a loss</option><option value="stop">Stop after every completed trade</option></select>
-  </div>
+  <div id="blocklyWorkspace" aria-label="STRADER visual bot block workspace"><div class="bot-loading">Loading visual block editor…</div></div>
  </div>
- <div class="bot-summary"><b>Strategy preview</b><div id="botStrategySummary">5 / 15 moving-average crossover → Rise or Fall → hold to contract expiry → respect session limits.</div></div>
+ <div class="bot-summary"><b>Strategy preview</b><div id="botStrategySummary">When a live tick arrives → check entry condition → place selected contract → apply session risk limits.</div></div>
  <div class="notice">The bot trades the Demo or Real account selected in the Trade tab. Real-account orders use real funds. Test the strategy on Demo before using Real.</div>
  <div class="row bot-controls"><button class="action" id="botStart" type="button">▶ START BOT</button><button class="action bot-stop" id="botStop" type="button" disabled style="opacity:.5">STOP BOT</button></div>
  <div class="panel bot-monitor"><div class="bot-monitor-head"><div><div class="muted">BOT STATUS</div><div class="metric" id="botStatus">Stopped</div></div><div class="bot-live-dot" id="botLiveDot"></div></div><div class="muted" id="botSignal" style="margin-top:8px">Waiting for start</div>
@@ -688,9 +700,10 @@ function stopStraderBot(reason){straderBotRunning=false;const dot=document.getEl
 function evaluateStraderBot(quote){
  if(!straderBotRunning||straderBotPending||demoTradeBusy||activeDemoContractId)return;
  if(!straderBotLastTickAt||Date.now()-straderBotLastTickAt>5000){setStraderBotStatus('Running · waiting for live tick','No fresh Deriv tick received. No order will be placed until data resumes.');return;}
- const loss=Number(document.getElementById('maxloss').value),limit=Number(document.getElementById('botMaxTrades').value),target=Number(document.getElementById('botTakeProfit').value);
+ const config=getStraderBlocklyConfig();
+ const loss=config.loss,limit=config.maxTrades,target=config.takeProfit;
  if(straderBotProfit<=-loss){stopStraderBot('Maximum session loss reached.');return;}if(target>0&&straderBotProfit>=target){stopStraderBot('Session profit target reached.');return;}if(straderBotTrades>=limit){stopStraderBot('Maximum trade count reached.');return;}
- let direction=document.getElementById('direction').value;const rule=document.getElementById('botEntryRule').value;
+ let direction=config.direction==='TAB'?document.getElementById('direction').value:config.direction;const rule=config.rule;
  if(rule==='ma'){
   if(priceSamples.length<20){setStraderBotStatus('Running · analysing','Collecting 20 live ticks for the moving-average rule.');return;}
   const v=priceSamples.map(p=>p.value),fast=v.slice(-5).reduce((a,b)=>a+b,0)/5,slow=v.slice(-15).reduce((a,b)=>a+b,0)/15,spread=fast-slow,prev=straderBotLastSpread;straderBotLastSpread=spread;
@@ -702,7 +715,7 @@ function evaluateStraderBot(quote){
   direction=rule==='even'?'DIGITEVEN':'DIGITODD';
  }else setStraderBotStatus('Running · ready','Using the contract selected in the Trade tab.');
  if(rule!=='selected'){document.getElementById('direction').value=direction;updateBarrierField();updateTradeButton();}
- const stake=Number(document.getElementById('botstake').value);if(!Number.isFinite(stake)||stake<0.35||stake>10){stopStraderBot('Stake must be between $0.35 and $10.');return;}
+ const stake=config.stake;if(!Number.isFinite(stake)||stake<0.35||stake>10){stopStraderBot('Stake must be between $0.35 and $10.');return;}
  document.getElementById('stake').value=stake.toFixed(2);straderBotPending=true;
  setStraderBotStatus('Placing trade','Submitting '+selectedContractName()+' on '+selectedBalanceAccount.toUpperCase()+' account.');document.getElementById('plan').click();
 }
@@ -822,7 +835,7 @@ document.getElementById('plan').addEventListener('click',async()=>{
       if(chartTradePnlTimer)clearTimeout(chartTradePnlTimer);
       drawPriceChart();
       chartTradePnlTimer=setTimeout(()=>{chartTradePnl=null;chartTradePnlTimer=null;drawPriceChart();},3000);
-      if(straderBotPending){straderBotProfit+=profit;const bp=document.getElementById('botSessionPnl');if(bp){bp.textContent=(straderBotProfit>0?'+':'')+straderBotProfit.toFixed(2)+' '+currency;bp.style.color=straderBotProfit>0?'#00d084':(straderBotProfit<0?'#e34b5b':'#f5f8fc');}const act=document.getElementById('botActivity');if(act)act.textContent=(profit>0?'WIN':'LOSS / BREAK-EVEN')+' · '+selectedContractName()+' · '+(profit>0?'+':'')+profit.toFixed(2)+' '+currency+' · '+new Date().toLocaleTimeString();if(document.getElementById('botRestartRule').value==='win'&&profit<=0){straderBotPending=false;stopStraderBot('Restart rule: stopped after a non-winning trade.');}}
+      if(straderBotPending){straderBotProfit+=profit;const bp=document.getElementById('botSessionPnl');if(bp){bp.textContent=(straderBotProfit>0?'+':'')+straderBotProfit.toFixed(2)+' '+currency;bp.style.color=straderBotProfit>0?'#00d084':(straderBotProfit<0?'#e34b5b':'#f5f8fc');}const act=document.getElementById('botActivity');if(act)act.textContent=(profit>0?'WIN':'LOSS / BREAK-EVEN')+' · '+selectedContractName()+' · '+(profit>0?'+':'')+profit.toFixed(2)+' '+currency+' · '+new Date().toLocaleTimeString();if(getStraderBlocklyConfig().restart==='win'&&profit<=0){straderBotPending=false;stopStraderBot('Restart rule: stopped after a non-winning trade.');}}
       demoSessionProfit+=profit;
       const session=document.getElementById('tradeSessionPnl');
       if(session){session.textContent=(demoSessionProfit>0?'+':'')+demoSessionProfit.toFixed(2)+' '+currency;session.style.color=demoSessionProfit>0?'#00d084':(demoSessionProfit<0?'#e34b5b':'#f5f8fc');}
@@ -831,7 +844,7 @@ document.getElementById('plan').addEventListener('click',async()=>{
      const socket=demoTradeSocket;demoTradeSocket=null;activeDemoContractId=null;
      if(socket){socket.onclose=null;socket.onerror=null;try{socket.close();}catch(e){}}
      if(straderBotPending){straderBotPending=false;if(straderBotRunning)setStraderBotStatus('Running · ready','Contract settled. Waiting for the next tick or signal.');}
-     if(straderBotRunning&&straderBotProfit<=-Number(document.getElementById('maxloss').value))stopStraderBot('Maximum session loss reached. No more trades will be placed.');const takeProfit=Number(document.getElementById('botTakeProfit').value);if(straderBotRunning&&takeProfit>0&&straderBotProfit>=takeProfit)stopStraderBot('Session profit target reached. No more trades will be placed.');if(straderBotRunning&&document.getElementById('botRestartRule').value==='stop')stopStraderBot('Restart rule: stopped after one completed trade.');
+     if(straderBotRunning&&straderBotProfit<=-Number(document.getElementById('maxloss').value))stopStraderBot('Maximum session loss reached. No more trades will be placed.');const takeProfit=Number(document.getElementById('botTakeProfit').value);if(straderBotRunning&&takeProfit>0&&straderBotProfit>=takeProfit)stopStraderBot('Session profit target reached. No more trades will be placed.');if(straderBotRunning&&getStraderBlocklyConfig().restart==='stop')stopStraderBot('Restart rule: stopped after one completed trade.');
     }else if(pnlStatus){pnlStatus.textContent='Live Deriv result · updates while this contract is open';}
     return;
    }
@@ -883,15 +896,649 @@ function refreshBotBuilder(){
  if(summary)summary.textContent=names[rule]+' → '+contract+' → hold to contract expiry → session risk limits.';
  if(hint)hint.textContent=rule==='ma'?'Waits for a fresh crossover in live Deriv prices before entering.':rule==='selected'?'Uses the contract type and settings currently selected in the Trade tab.':'Waits until the live last digit matches the selected parity condition.';
 }
-document.getElementById('botEntryRule')?.addEventListener('change',refreshBotBuilder);
-document.getElementById('direction')?.addEventListener('change',refreshBotBuilder);
-document.getElementById('symbol')?.addEventListener('change',refreshBotBuilder);
-document.getElementById('botQuickStrategy')?.addEventListener('change',e=>{const map={ma:'ma',manual:'selected',even:'even',odd:'odd'};const r=document.getElementById('botEntryRule');if(r)r.value=map[e.target.value]||'ma';refreshBotBuilder();});
-document.getElementById('botApplyQuick')?.addEventListener('click',()=>{const q=document.getElementById('botQuickStrategy');const r=document.getElementById('botEntryRule');if(q&&r){r.value=({ma:'ma',manual:'selected',even:'even',odd:'odd'})[q.value]||'ma';refreshBotBuilder();const a=document.getElementById('botActivity');if(a)a.textContent='Strategy loaded: '+q.selectedOptions[0].textContent;}});
-refreshBotBuilder();
+let straderBlocklyWorkspace=null;
+function defineStraderBlocklyBlocks(){
+ const B=Blockly;
+ B.Blocks.strader_on_tick={init:function(){this.appendDummyInput().appendField('when a live Deriv tick arrives');this.appendStatementInput('DO').appendField('do');this.setColour(210);this.setDeletable(false);this.setMovable(false);}};
+ B.Blocks.strader_entry_condition={init:function(){this.appendDummyInput().appendField('enter when').appendField(new B.FieldDropdown([['5 / 15 moving-average crossover','ma'],['last digit is even','even'],['last digit is odd','odd'],['every new tick','selected']]),'RULE');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(275);this.setTooltip('Choose the live market condition that triggers an order.');}};
+ B.Blocks.strader_buy_action={init:function(){this.appendDummyInput().appendField('buy').appendField(new B.FieldDropdown([['contract selected in Trade tab','TAB'],['Rise','CALL'],['Fall','PUT'],['Over','DIGITOVER'],['Under','DIGITUNDER'],['Even','DIGITEVEN'],['Odd','DIGITODD'],['Matches','DIGITMATCH'],['Differs','DIGITDIFF'],['Accumulator','ACCU']]),'DIRECTION').appendField('with stake 
+ if(!Number.isFinite(loss)||loss<1||!Number.isInteger(limit)||limit<1||limit>100||!Number.isFinite(stake)||stake<0.35||stake>10||!Number.isFinite(target)||target<0){setStraderBotStatus('Cannot start','Check stake ($0.35–$10), session loss (at least $1), profit target (zero or more), and trade limit (1–100).');return;}
+ if(selectedBalanceAccount==='real'&&!confirm('You selected your REAL Deriv account. Automated orders will use real money. Start the bot?'))return;
+ straderBotRunning=true;straderBotPending=false;straderBotTrades=0;straderBotProfit=0;straderBotLastSpread=null;
+ document.getElementById('botTradeCount').textContent='0';document.getElementById('botSessionPnl').textContent='0.00 USD';
+ const dot=document.getElementById('botLiveDot');if(dot)dot.classList.add('running');
+ const act=document.getElementById('botActivity');if(act)act.textContent='Bot started · '+new Date().toLocaleTimeString();
+ setStraderBotStatus('Running · waiting for market data','Visual strategy loaded · '+selectedBalanceAccount.toUpperCase()+' account. Waiting for a fresh Deriv tick.');
+});
+document.getElementById('botStop')?.addEventListener('click',()=>stopStraderBot('Stopped by trader. Any open contract will continue to settle.'));
+document.getElementById('accountType')?.addEventListener('change',()=>{if(straderBotRunning)stopStraderBot('Account changed. Restart the bot to confirm the account.');});
+
+function formatMarkupMoney(value){
+ const n=Number(value);
+ return Number.isFinite(n)?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n):'—';
+}
+(function initMarkupDates(){
+ const from=document.getElementById('markupDateFrom'),to=document.getElementById('markupDateTo');
+ if(!from||!to)return;
+ const now=new Date(),today=now.toISOString().slice(0,10);
+ from.value=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)).toISOString().slice(0,10);
+ to.value=today;
+})();
+async function straderOpenAdminLogin(){
+ const key=prompt('Enter your private STRADER administrator key:');
+ if(key===null||!key.trim())return;
+ try{
+  const response=await fetch('/api/admin/verify',{headers:{'X-STRADER-ADMIN-KEY':key},cache:'no-store',credentials:'same-origin'});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error==='admin_access_denied'?'Administrator key was not accepted.':result.error==='admin_not_configured'?'Admin access is not configured in Cloudflare.':'Please connect your Deriv account first.');
+  window.straderAdminKey=key;
+  document.getElementById('adminMarkupKey').value=key;
+  document.getElementById('adminTabButton').style.display='';
+  document.getElementById('admin').style.display='';
+  straderShowTab('admin',document.getElementById('adminTabButton'));
+  document.getElementById('markupStatus').textContent='Administrator access verified. Select dates and load your commission report.';
+ }catch(error){alert(error.message||'Administrator verification failed.');}
+}
+let straderLogoTapCount=0,straderLogoTapTimer=null;
+document.querySelector('header .logo')?.addEventListener('click',()=>{
+ straderLogoTapCount++;
+ clearTimeout(straderLogoTapTimer);
+ if(straderLogoTapCount>=5){straderLogoTapCount=0;straderOpenAdminLogin();}
+ else straderLogoTapTimer=setTimeout(()=>{straderLogoTapCount=0;},1800);
+});
+document.addEventListener('keydown',event=>{
+ if(event.ctrlKey&&event.shiftKey&&event.key.toLowerCase()==='a'){
+  event.preventDefault();straderOpenAdminLogin();
+ }
+});
+
+document.getElementById('loadMarkupStats')?.addEventListener('click',async()=>{
+ const key=document.getElementById('adminMarkupKey').value;
+ const from=document.getElementById('markupDateFrom').value,to=document.getElementById('markupDateTo').value;
+ const status=document.getElementById('markupStatus'),button=document.getElementById('loadMarkupStats');
+ if(!key){status.textContent='Enter the private admin key first.';return;}
+ if(!from||!to||from>to){status.textContent='Choose a valid date range.';return;}
+ button.disabled=true;status.textContent='Requesting verified markup statistics from Deriv…';
+ try{
+  const response=await fetch('/api/admin/markup?date_from='+encodeURIComponent(from)+'&date_to='+encodeURIComponent(to),{headers:{'X-STRADER-ADMIN-KEY':key},cache:'no-store',credentials:'same-origin'});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.details||result.error||'Could not load the report.');
+  const d=result.data||{};
+  const requiredFields=['total_app_markup_usd','total_volume_usd','total_payout_usd','total_contract_count','total_client_count'];
+  const missing=requiredFields.filter(field=>d[field]===undefined||d[field]===null||!Number.isFinite(Number(d[field])));
+  if(missing.length){
+   const received=Object.keys(d).join(', ')||'no data fields';
+   throw new Error('Deriv responded, but its data did not match the expected markup report. Missing: '+missing.join(', ')+'. Received: '+received+'. No totals were estimated or substituted.');
+  }
+  document.getElementById('markupTotal').textContent=formatMarkupMoney(d.total_app_markup_usd);
+  document.getElementById('markupVolume').textContent=formatMarkupMoney(d.total_volume_usd);
+  document.getElementById('markupPayout').textContent=formatMarkupMoney(d.total_payout_usd);
+  document.getElementById('markupContracts').textContent=Number(d.total_contract_count).toLocaleString();
+  document.getElementById('markupClients').textContent=Number(d.total_client_count).toLocaleString();
+  const host=document.getElementById('markupBreakdown');host.replaceChildren();
+  const rows=Array.isArray(d.breakdown)?d.breakdown:[];
+  if(!rows.length){host.textContent='Deriv returned no application breakdown for this period.';}
+  else{
+   const table=document.createElement('table');table.style.width='100%';table.style.borderCollapse='collapse';
+   const head=document.createElement('tr');
+   ['Application','Markup earned','Volume','Payout','Contracts','Clients'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.textAlign='left';th.style.padding='7px';head.appendChild(th);});
+   table.appendChild(head);
+   rows.forEach(item=>{
+    const tr=document.createElement('tr');
+    [item.app_id||'STRADER',formatMarkupMoney(item.app_markup_usd),formatMarkupMoney(item.volume_usd),formatMarkupMoney(item.payout_usd),Number(item.contract_count||0).toLocaleString(),Number(item.client_count||0).toLocaleString()].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.padding='7px';td.style.borderTop='1px solid var(--line)';tr.appendChild(td);});
+    table.appendChild(tr);
+   });
+   host.appendChild(table);
+  }
+  status.textContent='Report loaded from Deriv · '+from+' to '+to+' (UTC).';
+ }catch(error){
+  status.textContent=error.message+' If Deriv says permission denied, reconnect and approve application_read.';
+ }finally{button.disabled=false;}
+});
+</script>
+</body>
+</html>
+).appendField(new B.FieldNumber(1,0.35,10,0.01),'STAKE');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(120);this.setTooltip('Places a real Deriv proposal and buy request using the selected account.');}};
+ B.Blocks.strader_risk_settings={init:function(){this.appendDummyInput().appendField('stop bot at session loss 
+ if(!Number.isFinite(loss)||loss<1||!Number.isInteger(limit)||limit<1||limit>100||!Number.isFinite(stake)||stake<0.35||stake>10||!Number.isFinite(target)||target<0){setStraderBotStatus('Cannot start','Check stake ($0.35–$10), session loss (at least $1), profit target (zero or more), and trade limit (1–100).');return;}
+ if(selectedBalanceAccount==='real'&&!confirm('You selected your REAL Deriv account. Automated orders will use real money. Start the bot?'))return;
+ straderBotRunning=true;straderBotPending=false;straderBotTrades=0;straderBotProfit=0;straderBotLastSpread=null;
+ document.getElementById('botTradeCount').textContent='0';document.getElementById('botSessionPnl').textContent='0.00 USD';
+ const dot=document.getElementById('botLiveDot');if(dot)dot.classList.add('running');
+ const act=document.getElementById('botActivity');if(act)act.textContent='Bot started · '+new Date().toLocaleTimeString();
+ setStraderBotStatus('Running · waiting for market data','Strategy: '+document.getElementById('botEntryRule').selectedOptions[0].textContent+' · '+selectedBalanceAccount.toUpperCase()+' account.');
+});
+document.getElementById('botStop')?.addEventListener('click',()=>stopStraderBot('Stopped by trader. Any open contract will continue to settle.'));
+document.getElementById('accountType')?.addEventListener('change',()=>{if(straderBotRunning)stopStraderBot('Account changed. Restart the bot to confirm the account.');});
+
+function formatMarkupMoney(value){
+ const n=Number(value);
+ return Number.isFinite(n)?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n):'—';
+}
+(function initMarkupDates(){
+ const from=document.getElementById('markupDateFrom'),to=document.getElementById('markupDateTo');
+ if(!from||!to)return;
+ const now=new Date(),today=now.toISOString().slice(0,10);
+ from.value=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)).toISOString().slice(0,10);
+ to.value=today;
+})();
+async function straderOpenAdminLogin(){
+ const key=prompt('Enter your private STRADER administrator key:');
+ if(key===null||!key.trim())return;
+ try{
+  const response=await fetch('/api/admin/verify',{headers:{'X-STRADER-ADMIN-KEY':key},cache:'no-store',credentials:'same-origin'});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error==='admin_access_denied'?'Administrator key was not accepted.':result.error==='admin_not_configured'?'Admin access is not configured in Cloudflare.':'Please connect your Deriv account first.');
+  window.straderAdminKey=key;
+  document.getElementById('adminMarkupKey').value=key;
+  document.getElementById('adminTabButton').style.display='';
+  document.getElementById('admin').style.display='';
+  straderShowTab('admin',document.getElementById('adminTabButton'));
+  document.getElementById('markupStatus').textContent='Administrator access verified. Select dates and load your commission report.';
+ }catch(error){alert(error.message||'Administrator verification failed.');}
+}
+let straderLogoTapCount=0,straderLogoTapTimer=null;
+document.querySelector('header .logo')?.addEventListener('click',()=>{
+ straderLogoTapCount++;
+ clearTimeout(straderLogoTapTimer);
+ if(straderLogoTapCount>=5){straderLogoTapCount=0;straderOpenAdminLogin();}
+ else straderLogoTapTimer=setTimeout(()=>{straderLogoTapCount=0;},1800);
+});
+document.addEventListener('keydown',event=>{
+ if(event.ctrlKey&&event.shiftKey&&event.key.toLowerCase()==='a'){
+  event.preventDefault();straderOpenAdminLogin();
+ }
+});
+
+document.getElementById('loadMarkupStats')?.addEventListener('click',async()=>{
+ const key=document.getElementById('adminMarkupKey').value;
+ const from=document.getElementById('markupDateFrom').value,to=document.getElementById('markupDateTo').value;
+ const status=document.getElementById('markupStatus'),button=document.getElementById('loadMarkupStats');
+ if(!key){status.textContent='Enter the private admin key first.';return;}
+ if(!from||!to||from>to){status.textContent='Choose a valid date range.';return;}
+ button.disabled=true;status.textContent='Requesting verified markup statistics from Deriv…';
+ try{
+  const response=await fetch('/api/admin/markup?date_from='+encodeURIComponent(from)+'&date_to='+encodeURIComponent(to),{headers:{'X-STRADER-ADMIN-KEY':key},cache:'no-store',credentials:'same-origin'});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.details||result.error||'Could not load the report.');
+  const d=result.data||{};
+  const requiredFields=['total_app_markup_usd','total_volume_usd','total_payout_usd','total_contract_count','total_client_count'];
+  const missing=requiredFields.filter(field=>d[field]===undefined||d[field]===null||!Number.isFinite(Number(d[field])));
+  if(missing.length){
+   const received=Object.keys(d).join(', ')||'no data fields';
+   throw new Error('Deriv responded, but its data did not match the expected markup report. Missing: '+missing.join(', ')+'. Received: '+received+'. No totals were estimated or substituted.');
+  }
+  document.getElementById('markupTotal').textContent=formatMarkupMoney(d.total_app_markup_usd);
+  document.getElementById('markupVolume').textContent=formatMarkupMoney(d.total_volume_usd);
+  document.getElementById('markupPayout').textContent=formatMarkupMoney(d.total_payout_usd);
+  document.getElementById('markupContracts').textContent=Number(d.total_contract_count).toLocaleString();
+  document.getElementById('markupClients').textContent=Number(d.total_client_count).toLocaleString();
+  const host=document.getElementById('markupBreakdown');host.replaceChildren();
+  const rows=Array.isArray(d.breakdown)?d.breakdown:[];
+  if(!rows.length){host.textContent='Deriv returned no application breakdown for this period.';}
+  else{
+   const table=document.createElement('table');table.style.width='100%';table.style.borderCollapse='collapse';
+   const head=document.createElement('tr');
+   ['Application','Markup earned','Volume','Payout','Contracts','Clients'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.textAlign='left';th.style.padding='7px';head.appendChild(th);});
+   table.appendChild(head);
+   rows.forEach(item=>{
+    const tr=document.createElement('tr');
+    [item.app_id||'STRADER',formatMarkupMoney(item.app_markup_usd),formatMarkupMoney(item.volume_usd),formatMarkupMoney(item.payout_usd),Number(item.contract_count||0).toLocaleString(),Number(item.client_count||0).toLocaleString()].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.padding='7px';td.style.borderTop='1px solid var(--line)';tr.appendChild(td);});
+    table.appendChild(tr);
+   });
+   host.appendChild(table);
+  }
+  status.textContent='Report loaded from Deriv · '+from+' to '+to+' (UTC).';
+ }catch(error){
+  status.textContent=error.message+' If Deriv says permission denied, reconnect and approve application_read.';
+ }finally{button.disabled=false;}
+});
+</script>
+</body>
+</html>
+).appendField(new B.FieldNumber(10,1,100000,0.01),'LOSS').appendField('profit 
+ if(!Number.isFinite(loss)||loss<1||!Number.isInteger(limit)||limit<1||limit>100||!Number.isFinite(stake)||stake<0.35||stake>10||!Number.isFinite(target)||target<0){setStraderBotStatus('Cannot start','Check stake ($0.35–$10), session loss (at least $1), profit target (zero or more), and trade limit (1–100).');return;}
+ if(selectedBalanceAccount==='real'&&!confirm('You selected your REAL Deriv account. Automated orders will use real money. Start the bot?'))return;
+ straderBotRunning=true;straderBotPending=false;straderBotTrades=0;straderBotProfit=0;straderBotLastSpread=null;
+ document.getElementById('botTradeCount').textContent='0';document.getElementById('botSessionPnl').textContent='0.00 USD';
+ const dot=document.getElementById('botLiveDot');if(dot)dot.classList.add('running');
+ const act=document.getElementById('botActivity');if(act)act.textContent='Bot started · '+new Date().toLocaleTimeString();
+ setStraderBotStatus('Running · waiting for market data','Strategy: '+document.getElementById('botEntryRule').selectedOptions[0].textContent+' · '+selectedBalanceAccount.toUpperCase()+' account.');
+});
+document.getElementById('botStop')?.addEventListener('click',()=>stopStraderBot('Stopped by trader. Any open contract will continue to settle.'));
+document.getElementById('accountType')?.addEventListener('change',()=>{if(straderBotRunning)stopStraderBot('Account changed. Restart the bot to confirm the account.');});
+
+function formatMarkupMoney(value){
+ const n=Number(value);
+ return Number.isFinite(n)?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n):'—';
+}
+(function initMarkupDates(){
+ const from=document.getElementById('markupDateFrom'),to=document.getElementById('markupDateTo');
+ if(!from||!to)return;
+ const now=new Date(),today=now.toISOString().slice(0,10);
+ from.value=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)).toISOString().slice(0,10);
+ to.value=today;
+})();
+async function straderOpenAdminLogin(){
+ const key=prompt('Enter your private STRADER administrator key:');
+ if(key===null||!key.trim())return;
+ try{
+  const response=await fetch('/api/admin/verify',{headers:{'X-STRADER-ADMIN-KEY':key},cache:'no-store',credentials:'same-origin'});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error==='admin_access_denied'?'Administrator key was not accepted.':result.error==='admin_not_configured'?'Admin access is not configured in Cloudflare.':'Please connect your Deriv account first.');
+  window.straderAdminKey=key;
+  document.getElementById('adminMarkupKey').value=key;
+  document.getElementById('adminTabButton').style.display='';
+  document.getElementById('admin').style.display='';
+  straderShowTab('admin',document.getElementById('adminTabButton'));
+  document.getElementById('markupStatus').textContent='Administrator access verified. Select dates and load your commission report.';
+ }catch(error){alert(error.message||'Administrator verification failed.');}
+}
+let straderLogoTapCount=0,straderLogoTapTimer=null;
+document.querySelector('header .logo')?.addEventListener('click',()=>{
+ straderLogoTapCount++;
+ clearTimeout(straderLogoTapTimer);
+ if(straderLogoTapCount>=5){straderLogoTapCount=0;straderOpenAdminLogin();}
+ else straderLogoTapTimer=setTimeout(()=>{straderLogoTapCount=0;},1800);
+});
+document.addEventListener('keydown',event=>{
+ if(event.ctrlKey&&event.shiftKey&&event.key.toLowerCase()==='a'){
+  event.preventDefault();straderOpenAdminLogin();
+ }
+});
+
+document.getElementById('loadMarkupStats')?.addEventListener('click',async()=>{
+ const key=document.getElementById('adminMarkupKey').value;
+ const from=document.getElementById('markupDateFrom').value,to=document.getElementById('markupDateTo').value;
+ const status=document.getElementById('markupStatus'),button=document.getElementById('loadMarkupStats');
+ if(!key){status.textContent='Enter the private admin key first.';return;}
+ if(!from||!to||from>to){status.textContent='Choose a valid date range.';return;}
+ button.disabled=true;status.textContent='Requesting verified markup statistics from Deriv…';
+ try{
+  const response=await fetch('/api/admin/markup?date_from='+encodeURIComponent(from)+'&date_to='+encodeURIComponent(to),{headers:{'X-STRADER-ADMIN-KEY':key},cache:'no-store',credentials:'same-origin'});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.details||result.error||'Could not load the report.');
+  const d=result.data||{};
+  const requiredFields=['total_app_markup_usd','total_volume_usd','total_payout_usd','total_contract_count','total_client_count'];
+  const missing=requiredFields.filter(field=>d[field]===undefined||d[field]===null||!Number.isFinite(Number(d[field])));
+  if(missing.length){
+   const received=Object.keys(d).join(', ')||'no data fields';
+   throw new Error('Deriv responded, but its data did not match the expected markup report. Missing: '+missing.join(', ')+'. Received: '+received+'. No totals were estimated or substituted.');
+  }
+  document.getElementById('markupTotal').textContent=formatMarkupMoney(d.total_app_markup_usd);
+  document.getElementById('markupVolume').textContent=formatMarkupMoney(d.total_volume_usd);
+  document.getElementById('markupPayout').textContent=formatMarkupMoney(d.total_payout_usd);
+  document.getElementById('markupContracts').textContent=Number(d.total_contract_count).toLocaleString();
+  document.getElementById('markupClients').textContent=Number(d.total_client_count).toLocaleString();
+  const host=document.getElementById('markupBreakdown');host.replaceChildren();
+  const rows=Array.isArray(d.breakdown)?d.breakdown:[];
+  if(!rows.length){host.textContent='Deriv returned no application breakdown for this period.';}
+  else{
+   const table=document.createElement('table');table.style.width='100%';table.style.borderCollapse='collapse';
+   const head=document.createElement('tr');
+   ['Application','Markup earned','Volume','Payout','Contracts','Clients'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.textAlign='left';th.style.padding='7px';head.appendChild(th);});
+   table.appendChild(head);
+   rows.forEach(item=>{
+    const tr=document.createElement('tr');
+    [item.app_id||'STRADER',formatMarkupMoney(item.app_markup_usd),formatMarkupMoney(item.volume_usd),formatMarkupMoney(item.payout_usd),Number(item.contract_count||0).toLocaleString(),Number(item.client_count||0).toLocaleString()].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.padding='7px';td.style.borderTop='1px solid var(--line)';tr.appendChild(td);});
+    table.appendChild(tr);
+   });
+   host.appendChild(table);
+  }
+  status.textContent='Report loaded from Deriv · '+from+' to '+to+' (UTC).';
+ }catch(error){
+  status.textContent=error.message+' If Deriv says permission denied, reconnect and approve application_read.';
+ }finally{button.disabled=false;}
+});
+</script>
+</body>
+</html>
+).appendField(new B.FieldNumber(0,0,100000,0.01),'PROFIT').appendField('after trades').appendField(new B.FieldNumber(5,1,100,1),'TRADES');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(25);}};
+ B.Blocks.strader_restart_rule={init:function(){this.appendDummyInput().appendField('after contract settles').appendField(new B.FieldDropdown([['wait for next signal','continue'],['continue only after a win','win'],['stop after this trade','stop']]),'RESTART');this.setPreviousStatement(true);this.setNextStatement(true);this.setColour(145);}};
+}
+function getStraderBlocklyConfig(){
+ const fallback={rule:'ma',direction:'TAB',stake:Number(document.getElementById('botstake')?.value||1),loss:Number(document.getElementById('maxloss')?.value||10),takeProfit:Number(document.getElementById('botTakeProfit')?.value||0),maxTrades:Number(document.getElementById('botMaxTrades')?.value||5),restart:'continue'};
+ if(!straderBlocklyWorkspace)return fallback;
+ const root=straderBlocklyWorkspace.getTopBlocks(true).find(b=>b.type==='strader_on_tick');
+ if(!root)return fallback;
+ let rule=fallback.rule,direction='TAB',stake=fallback.stake,loss=fallback.loss,takeProfit=fallback.takeProfit,maxTrades=fallback.maxTrades,restart='continue';
+ let block=root.getInputTargetBlock('DO'),seen=new Set();
+ while(block&&!seen.has(block.id)){seen.add(block.id);
+  if(block.type==='strader_entry_condition')rule=block.getFieldValue('RULE')||rule;
+  if(block.type==='strader_buy_action'){direction=block.getFieldValue('DIRECTION')||direction;stake=Number(block.getFieldValue('STAKE'))||stake;}
+  if(block.type==='strader_risk_settings'){loss=Number(block.getFieldValue('LOSS'));takeProfit=Number(block.getFieldValue('PROFIT'));maxTrades=Number(block.getFieldValue('TRADES'));}
+  if(block.type==='strader_restart_rule')restart=block.getFieldValue('RESTART')||restart;
+  block=block.getNextBlock();
+ }
+ return {rule,direction,stake,loss,takeProfit,maxTrades,restart};
+}
+function updateStraderBlocklySummary(){
+ const c=getStraderBlocklyConfig(),labels={ma:'5 / 15 moving-average crossover',even:'even last digit',odd:'odd last digit',selected:'every live tick'},directions={TAB:selectedContractName(),CALL:'Rise',PUT:'Fall',DIGITOVER:'Over',DIGITUNDER:'Under',DIGITEVEN:'Even',DIGITODD:'Odd',DIGITMATCH:'Matches',DIGITDIFF:'Differs',ACCU:'Accumulator'};
+ const el=document.getElementById('botStrategySummary');if(el)el.textContent='When '+(labels[c.rule]||labels.ma)+' → buy '+(directions[c.direction]||directions.TAB)+' for 
+ if(!Number.isFinite(loss)||loss<1||!Number.isInteger(limit)||limit<1||limit>100||!Number.isFinite(stake)||stake<0.35||stake>10||!Number.isFinite(target)||target<0){setStraderBotStatus('Cannot start','Check stake ($0.35–$10), session loss (at least $1), profit target (zero or more), and trade limit (1–100).');return;}
+ if(selectedBalanceAccount==='real'&&!confirm('You selected your REAL Deriv account. Automated orders will use real money. Start the bot?'))return;
+ straderBotRunning=true;straderBotPending=false;straderBotTrades=0;straderBotProfit=0;straderBotLastSpread=null;
+ document.getElementById('botTradeCount').textContent='0';document.getElementById('botSessionPnl').textContent='0.00 USD';
+ const dot=document.getElementById('botLiveDot');if(dot)dot.classList.add('running');
+ const act=document.getElementById('botActivity');if(act)act.textContent='Bot started · '+new Date().toLocaleTimeString();
+ setStraderBotStatus('Running · waiting for market data','Strategy: '+document.getElementById('botEntryRule').selectedOptions[0].textContent+' · '+selectedBalanceAccount.toUpperCase()+' account.');
+});
+document.getElementById('botStop')?.addEventListener('click',()=>stopStraderBot('Stopped by trader. Any open contract will continue to settle.'));
+document.getElementById('accountType')?.addEventListener('change',()=>{if(straderBotRunning)stopStraderBot('Account changed. Restart the bot to confirm the account.');});
+
+function formatMarkupMoney(value){
+ const n=Number(value);
+ return Number.isFinite(n)?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n):'—';
+}
+(function initMarkupDates(){
+ const from=document.getElementById('markupDateFrom'),to=document.getElementById('markupDateTo');
+ if(!from||!to)return;
+ const now=new Date(),today=now.toISOString().slice(0,10);
+ from.value=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)).toISOString().slice(0,10);
+ to.value=today;
+})();
+async function straderOpenAdminLogin(){
+ const key=prompt('Enter your private STRADER administrator key:');
+ if(key===null||!key.trim())return;
+ try{
+  const response=await fetch('/api/admin/verify',{headers:{'X-STRADER-ADMIN-KEY':key},cache:'no-store',credentials:'same-origin'});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error==='admin_access_denied'?'Administrator key was not accepted.':result.error==='admin_not_configured'?'Admin access is not configured in Cloudflare.':'Please connect your Deriv account first.');
+  window.straderAdminKey=key;
+  document.getElementById('adminMarkupKey').value=key;
+  document.getElementById('adminTabButton').style.display='';
+  document.getElementById('admin').style.display='';
+  straderShowTab('admin',document.getElementById('adminTabButton'));
+  document.getElementById('markupStatus').textContent='Administrator access verified. Select dates and load your commission report.';
+ }catch(error){alert(error.message||'Administrator verification failed.');}
+}
+let straderLogoTapCount=0,straderLogoTapTimer=null;
+document.querySelector('header .logo')?.addEventListener('click',()=>{
+ straderLogoTapCount++;
+ clearTimeout(straderLogoTapTimer);
+ if(straderLogoTapCount>=5){straderLogoTapCount=0;straderOpenAdminLogin();}
+ else straderLogoTapTimer=setTimeout(()=>{straderLogoTapCount=0;},1800);
+});
+document.addEventListener('keydown',event=>{
+ if(event.ctrlKey&&event.shiftKey&&event.key.toLowerCase()==='a'){
+  event.preventDefault();straderOpenAdminLogin();
+ }
+});
+
+document.getElementById('loadMarkupStats')?.addEventListener('click',async()=>{
+ const key=document.getElementById('adminMarkupKey').value;
+ const from=document.getElementById('markupDateFrom').value,to=document.getElementById('markupDateTo').value;
+ const status=document.getElementById('markupStatus'),button=document.getElementById('loadMarkupStats');
+ if(!key){status.textContent='Enter the private admin key first.';return;}
+ if(!from||!to||from>to){status.textContent='Choose a valid date range.';return;}
+ button.disabled=true;status.textContent='Requesting verified markup statistics from Deriv…';
+ try{
+  const response=await fetch('/api/admin/markup?date_from='+encodeURIComponent(from)+'&date_to='+encodeURIComponent(to),{headers:{'X-STRADER-ADMIN-KEY':key},cache:'no-store',credentials:'same-origin'});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.details||result.error||'Could not load the report.');
+  const d=result.data||{};
+  const requiredFields=['total_app_markup_usd','total_volume_usd','total_payout_usd','total_contract_count','total_client_count'];
+  const missing=requiredFields.filter(field=>d[field]===undefined||d[field]===null||!Number.isFinite(Number(d[field])));
+  if(missing.length){
+   const received=Object.keys(d).join(', ')||'no data fields';
+   throw new Error('Deriv responded, but its data did not match the expected markup report. Missing: '+missing.join(', ')+'. Received: '+received+'. No totals were estimated or substituted.');
+  }
+  document.getElementById('markupTotal').textContent=formatMarkupMoney(d.total_app_markup_usd);
+  document.getElementById('markupVolume').textContent=formatMarkupMoney(d.total_volume_usd);
+  document.getElementById('markupPayout').textContent=formatMarkupMoney(d.total_payout_usd);
+  document.getElementById('markupContracts').textContent=Number(d.total_contract_count).toLocaleString();
+  document.getElementById('markupClients').textContent=Number(d.total_client_count).toLocaleString();
+  const host=document.getElementById('markupBreakdown');host.replaceChildren();
+  const rows=Array.isArray(d.breakdown)?d.breakdown:[];
+  if(!rows.length){host.textContent='Deriv returned no application breakdown for this period.';}
+  else{
+   const table=document.createElement('table');table.style.width='100%';table.style.borderCollapse='collapse';
+   const head=document.createElement('tr');
+   ['Application','Markup earned','Volume','Payout','Contracts','Clients'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.textAlign='left';th.style.padding='7px';head.appendChild(th);});
+   table.appendChild(head);
+   rows.forEach(item=>{
+    const tr=document.createElement('tr');
+    [item.app_id||'STRADER',formatMarkupMoney(item.app_markup_usd),formatMarkupMoney(item.volume_usd),formatMarkupMoney(item.payout_usd),Number(item.contract_count||0).toLocaleString(),Number(item.client_count||0).toLocaleString()].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.padding='7px';td.style.borderTop='1px solid var(--line)';tr.appendChild(td);});
+    table.appendChild(tr);
+   });
+   host.appendChild(table);
+  }
+  status.textContent='Report loaded from Deriv · '+from+' to '+to+' (UTC).';
+ }catch(error){
+  status.textContent=error.message+' If Deriv says permission denied, reconnect and approve application_read.';
+ }finally{button.disabled=false;}
+});
+</script>
+</body>
+</html>
++c.stake.toFixed(2)+' → max '+c.maxTrades+' trades → session loss 
+ if(!Number.isFinite(loss)||loss<1||!Number.isInteger(limit)||limit<1||limit>100||!Number.isFinite(stake)||stake<0.35||stake>10||!Number.isFinite(target)||target<0){setStraderBotStatus('Cannot start','Check stake ($0.35–$10), session loss (at least $1), profit target (zero or more), and trade limit (1–100).');return;}
+ if(selectedBalanceAccount==='real'&&!confirm('You selected your REAL Deriv account. Automated orders will use real money. Start the bot?'))return;
+ straderBotRunning=true;straderBotPending=false;straderBotTrades=0;straderBotProfit=0;straderBotLastSpread=null;
+ document.getElementById('botTradeCount').textContent='0';document.getElementById('botSessionPnl').textContent='0.00 USD';
+ const dot=document.getElementById('botLiveDot');if(dot)dot.classList.add('running');
+ const act=document.getElementById('botActivity');if(act)act.textContent='Bot started · '+new Date().toLocaleTimeString();
+ setStraderBotStatus('Running · waiting for market data','Strategy: '+document.getElementById('botEntryRule').selectedOptions[0].textContent+' · '+selectedBalanceAccount.toUpperCase()+' account.');
+});
+document.getElementById('botStop')?.addEventListener('click',()=>stopStraderBot('Stopped by trader. Any open contract will continue to settle.'));
+document.getElementById('accountType')?.addEventListener('change',()=>{if(straderBotRunning)stopStraderBot('Account changed. Restart the bot to confirm the account.');});
+
+function formatMarkupMoney(value){
+ const n=Number(value);
+ return Number.isFinite(n)?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n):'—';
+}
+(function initMarkupDates(){
+ const from=document.getElementById('markupDateFrom'),to=document.getElementById('markupDateTo');
+ if(!from||!to)return;
+ const now=new Date(),today=now.toISOString().slice(0,10);
+ from.value=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)).toISOString().slice(0,10);
+ to.value=today;
+})();
+async function straderOpenAdminLogin(){
+ const key=prompt('Enter your private STRADER administrator key:');
+ if(key===null||!key.trim())return;
+ try{
+  const response=await fetch('/api/admin/verify',{headers:{'X-STRADER-ADMIN-KEY':key},cache:'no-store',credentials:'same-origin'});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error==='admin_access_denied'?'Administrator key was not accepted.':result.error==='admin_not_configured'?'Admin access is not configured in Cloudflare.':'Please connect your Deriv account first.');
+  window.straderAdminKey=key;
+  document.getElementById('adminMarkupKey').value=key;
+  document.getElementById('adminTabButton').style.display='';
+  document.getElementById('admin').style.display='';
+  straderShowTab('admin',document.getElementById('adminTabButton'));
+  document.getElementById('markupStatus').textContent='Administrator access verified. Select dates and load your commission report.';
+ }catch(error){alert(error.message||'Administrator verification failed.');}
+}
+let straderLogoTapCount=0,straderLogoTapTimer=null;
+document.querySelector('header .logo')?.addEventListener('click',()=>{
+ straderLogoTapCount++;
+ clearTimeout(straderLogoTapTimer);
+ if(straderLogoTapCount>=5){straderLogoTapCount=0;straderOpenAdminLogin();}
+ else straderLogoTapTimer=setTimeout(()=>{straderLogoTapCount=0;},1800);
+});
+document.addEventListener('keydown',event=>{
+ if(event.ctrlKey&&event.shiftKey&&event.key.toLowerCase()==='a'){
+  event.preventDefault();straderOpenAdminLogin();
+ }
+});
+
+document.getElementById('loadMarkupStats')?.addEventListener('click',async()=>{
+ const key=document.getElementById('adminMarkupKey').value;
+ const from=document.getElementById('markupDateFrom').value,to=document.getElementById('markupDateTo').value;
+ const status=document.getElementById('markupStatus'),button=document.getElementById('loadMarkupStats');
+ if(!key){status.textContent='Enter the private admin key first.';return;}
+ if(!from||!to||from>to){status.textContent='Choose a valid date range.';return;}
+ button.disabled=true;status.textContent='Requesting verified markup statistics from Deriv…';
+ try{
+  const response=await fetch('/api/admin/markup?date_from='+encodeURIComponent(from)+'&date_to='+encodeURIComponent(to),{headers:{'X-STRADER-ADMIN-KEY':key},cache:'no-store',credentials:'same-origin'});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.details||result.error||'Could not load the report.');
+  const d=result.data||{};
+  const requiredFields=['total_app_markup_usd','total_volume_usd','total_payout_usd','total_contract_count','total_client_count'];
+  const missing=requiredFields.filter(field=>d[field]===undefined||d[field]===null||!Number.isFinite(Number(d[field])));
+  if(missing.length){
+   const received=Object.keys(d).join(', ')||'no data fields';
+   throw new Error('Deriv responded, but its data did not match the expected markup report. Missing: '+missing.join(', ')+'. Received: '+received+'. No totals were estimated or substituted.');
+  }
+  document.getElementById('markupTotal').textContent=formatMarkupMoney(d.total_app_markup_usd);
+  document.getElementById('markupVolume').textContent=formatMarkupMoney(d.total_volume_usd);
+  document.getElementById('markupPayout').textContent=formatMarkupMoney(d.total_payout_usd);
+  document.getElementById('markupContracts').textContent=Number(d.total_contract_count).toLocaleString();
+  document.getElementById('markupClients').textContent=Number(d.total_client_count).toLocaleString();
+  const host=document.getElementById('markupBreakdown');host.replaceChildren();
+  const rows=Array.isArray(d.breakdown)?d.breakdown:[];
+  if(!rows.length){host.textContent='Deriv returned no application breakdown for this period.';}
+  else{
+   const table=document.createElement('table');table.style.width='100%';table.style.borderCollapse='collapse';
+   const head=document.createElement('tr');
+   ['Application','Markup earned','Volume','Payout','Contracts','Clients'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.textAlign='left';th.style.padding='7px';head.appendChild(th);});
+   table.appendChild(head);
+   rows.forEach(item=>{
+    const tr=document.createElement('tr');
+    [item.app_id||'STRADER',formatMarkupMoney(item.app_markup_usd),formatMarkupMoney(item.volume_usd),formatMarkupMoney(item.payout_usd),Number(item.contract_count||0).toLocaleString(),Number(item.client_count||0).toLocaleString()].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.padding='7px';td.style.borderTop='1px solid var(--line)';tr.appendChild(td);});
+    table.appendChild(tr);
+   });
+   host.appendChild(table);
+  }
+  status.textContent='Report loaded from Deriv · '+from+' to '+to+' (UTC).';
+ }catch(error){
+  status.textContent=error.message+' If Deriv says permission denied, reconnect and approve application_read.';
+ }finally{button.disabled=false;}
+});
+</script>
+</body>
+</html>
++c.loss+' / profit 
+ if(!Number.isFinite(loss)||loss<1||!Number.isInteger(limit)||limit<1||limit>100||!Number.isFinite(stake)||stake<0.35||stake>10||!Number.isFinite(target)||target<0){setStraderBotStatus('Cannot start','Check stake ($0.35–$10), session loss (at least $1), profit target (zero or more), and trade limit (1–100).');return;}
+ if(selectedBalanceAccount==='real'&&!confirm('You selected your REAL Deriv account. Automated orders will use real money. Start the bot?'))return;
+ straderBotRunning=true;straderBotPending=false;straderBotTrades=0;straderBotProfit=0;straderBotLastSpread=null;
+ document.getElementById('botTradeCount').textContent='0';document.getElementById('botSessionPnl').textContent='0.00 USD';
+ const dot=document.getElementById('botLiveDot');if(dot)dot.classList.add('running');
+ const act=document.getElementById('botActivity');if(act)act.textContent='Bot started · '+new Date().toLocaleTimeString();
+ setStraderBotStatus('Running · waiting for market data','Strategy: '+document.getElementById('botEntryRule').selectedOptions[0].textContent+' · '+selectedBalanceAccount.toUpperCase()+' account.');
+});
+document.getElementById('botStop')?.addEventListener('click',()=>stopStraderBot('Stopped by trader. Any open contract will continue to settle.'));
+document.getElementById('accountType')?.addEventListener('change',()=>{if(straderBotRunning)stopStraderBot('Account changed. Restart the bot to confirm the account.');});
+
+function formatMarkupMoney(value){
+ const n=Number(value);
+ return Number.isFinite(n)?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n):'—';
+}
+(function initMarkupDates(){
+ const from=document.getElementById('markupDateFrom'),to=document.getElementById('markupDateTo');
+ if(!from||!to)return;
+ const now=new Date(),today=now.toISOString().slice(0,10);
+ from.value=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)).toISOString().slice(0,10);
+ to.value=today;
+})();
+async function straderOpenAdminLogin(){
+ const key=prompt('Enter your private STRADER administrator key:');
+ if(key===null||!key.trim())return;
+ try{
+  const response=await fetch('/api/admin/verify',{headers:{'X-STRADER-ADMIN-KEY':key},cache:'no-store',credentials:'same-origin'});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error==='admin_access_denied'?'Administrator key was not accepted.':result.error==='admin_not_configured'?'Admin access is not configured in Cloudflare.':'Please connect your Deriv account first.');
+  window.straderAdminKey=key;
+  document.getElementById('adminMarkupKey').value=key;
+  document.getElementById('adminTabButton').style.display='';
+  document.getElementById('admin').style.display='';
+  straderShowTab('admin',document.getElementById('adminTabButton'));
+  document.getElementById('markupStatus').textContent='Administrator access verified. Select dates and load your commission report.';
+ }catch(error){alert(error.message||'Administrator verification failed.');}
+}
+let straderLogoTapCount=0,straderLogoTapTimer=null;
+document.querySelector('header .logo')?.addEventListener('click',()=>{
+ straderLogoTapCount++;
+ clearTimeout(straderLogoTapTimer);
+ if(straderLogoTapCount>=5){straderLogoTapCount=0;straderOpenAdminLogin();}
+ else straderLogoTapTimer=setTimeout(()=>{straderLogoTapCount=0;},1800);
+});
+document.addEventListener('keydown',event=>{
+ if(event.ctrlKey&&event.shiftKey&&event.key.toLowerCase()==='a'){
+  event.preventDefault();straderOpenAdminLogin();
+ }
+});
+
+document.getElementById('loadMarkupStats')?.addEventListener('click',async()=>{
+ const key=document.getElementById('adminMarkupKey').value;
+ const from=document.getElementById('markupDateFrom').value,to=document.getElementById('markupDateTo').value;
+ const status=document.getElementById('markupStatus'),button=document.getElementById('loadMarkupStats');
+ if(!key){status.textContent='Enter the private admin key first.';return;}
+ if(!from||!to||from>to){status.textContent='Choose a valid date range.';return;}
+ button.disabled=true;status.textContent='Requesting verified markup statistics from Deriv…';
+ try{
+  const response=await fetch('/api/admin/markup?date_from='+encodeURIComponent(from)+'&date_to='+encodeURIComponent(to),{headers:{'X-STRADER-ADMIN-KEY':key},cache:'no-store',credentials:'same-origin'});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.details||result.error||'Could not load the report.');
+  const d=result.data||{};
+  const requiredFields=['total_app_markup_usd','total_volume_usd','total_payout_usd','total_contract_count','total_client_count'];
+  const missing=requiredFields.filter(field=>d[field]===undefined||d[field]===null||!Number.isFinite(Number(d[field])));
+  if(missing.length){
+   const received=Object.keys(d).join(', ')||'no data fields';
+   throw new Error('Deriv responded, but its data did not match the expected markup report. Missing: '+missing.join(', ')+'. Received: '+received+'. No totals were estimated or substituted.');
+  }
+  document.getElementById('markupTotal').textContent=formatMarkupMoney(d.total_app_markup_usd);
+  document.getElementById('markupVolume').textContent=formatMarkupMoney(d.total_volume_usd);
+  document.getElementById('markupPayout').textContent=formatMarkupMoney(d.total_payout_usd);
+  document.getElementById('markupContracts').textContent=Number(d.total_contract_count).toLocaleString();
+  document.getElementById('markupClients').textContent=Number(d.total_client_count).toLocaleString();
+  const host=document.getElementById('markupBreakdown');host.replaceChildren();
+  const rows=Array.isArray(d.breakdown)?d.breakdown:[];
+  if(!rows.length){host.textContent='Deriv returned no application breakdown for this period.';}
+  else{
+   const table=document.createElement('table');table.style.width='100%';table.style.borderCollapse='collapse';
+   const head=document.createElement('tr');
+   ['Application','Markup earned','Volume','Payout','Contracts','Clients'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.textAlign='left';th.style.padding='7px';head.appendChild(th);});
+   table.appendChild(head);
+   rows.forEach(item=>{
+    const tr=document.createElement('tr');
+    [item.app_id||'STRADER',formatMarkupMoney(item.app_markup_usd),formatMarkupMoney(item.volume_usd),formatMarkupMoney(item.payout_usd),Number(item.contract_count||0).toLocaleString(),Number(item.client_count||0).toLocaleString()].forEach(value=>{const td=document.createElement('td');td.textContent=String(value);td.style.padding='7px';td.style.borderTop='1px solid var(--line)';tr.appendChild(td);});
+    table.appendChild(tr);
+   });
+   host.appendChild(table);
+  }
+  status.textContent='Report loaded from Deriv · '+from+' to '+to+' (UTC).';
+ }catch(error){
+  status.textContent=error.message+' If Deriv says permission denied, reconnect and approve application_read.';
+ }finally{button.disabled=false;}
+});
+</script>
+</body>
+</html>
++c.takeProfit+'.';
+ const m=document.getElementById('botMarketReadout'),k=document.getElementById('botContractReadout');
+ if(m)m.textContent=document.getElementById('symbol')?.selectedOptions?.[0]?.textContent||'Selected market';
+ if(k)k.textContent=directions[c.direction]||selectedContractName();
+}
+function initStraderBlockly(){
+ const host=document.getElementById('blocklyWorkspace');
+ if(!host)return;
+ if(!window.Blockly){host.innerHTML='<div class="bot-loading">The visual editor could not load. Check your internet connection and refresh STRADER.</div>';return;}
+ defineStraderBlocklyBlocks();
+ const toolbox={kind:'categoryToolbox',contents:[
+  {kind:'category',name:'Strategy',colour:'#a66cff',contents:[{kind:'block',type:'strader_on_tick'},{kind:'block',type:'strader_entry_condition'}]},
+  {kind:'category',name:'Trading',colour:'#39b978',contents:[{kind:'block',type:'strader_buy_action'}]},
+  {kind:'category',name:'Risk management',colour:'#f0a23b',contents:[{kind:'block',type:'strader_risk_settings'}]},
+  {kind:'category',name:'Control',colour:'#38a9dc',contents:[{kind:'block',type:'strader_restart_rule'}]}
+ ]};
+ straderBlocklyWorkspace=Blockly.inject(host,{toolbox,theme:Blockly.Theme.defineTheme('straderDark',{base:Blockly.Themes.Classic,componentStyles:{workspaceBackgroundColour:'#101e30',toolboxBackgroundColour:'#14263b',toolboxForegroundColour:'#eaf1fa',flyoutBackgroundColour:'#172a40',flyoutForegroundColour:'#eaf1fa',flyoutOpacity:1,scrollbarColour:'#61758d',insertionMarkerColour:'#ffffff',insertionMarkerOpacity:0.25,markerColour:'#ffffff',cursorColour:'#ffffff'}}),grid:{spacing:20,length:3,colour:'#263c55',snap:true},zoom:{controls:true,wheel:true,startScale:0.9,maxScale:1.5,minScale:0.55,scaleSpeed:1.1},trashcan:true,move:{scrollbars:true,drag:true,wheel:true}});
+ const xml=Blockly.utils.xml.textToDom('<xml xmlns="https://developers.google.com/blockly/xml"><block type="strader_on_tick" x="24" y="24"><statement name="DO"><block type="strader_entry_condition"><field name="RULE">ma</field><next><block type="strader_buy_action"><field name="DIRECTION">TAB</field><field name="STAKE">1</field><next><block type="strader_risk_settings"><field name="LOSS">10</field><field name="PROFIT">0</field><field name="TRADES">5</field><next><block type="strader_restart_rule"><field name="RESTART">continue</field></block></next></block></next></block></next></block></statement></block></xml>');
+ Blockly.Xml.domToWorkspace(xml,straderBlocklyWorkspace);
+ straderBlocklyWorkspace.addChangeListener(()=>{updateStraderBlocklySummary();});
+ document.getElementById('botResetWorkspace')?.addEventListener('click',()=>{
+  straderBlocklyWorkspace.clear();
+  const fresh=Blockly.utils.xml.textToDom('<xml xmlns="https://developers.google.com/blockly/xml"><block type="strader_on_tick" x="24" y="24"><statement name="DO"><block type="strader_entry_condition"><field name="RULE">ma</field><next><block type="strader_buy_action"><field name="DIRECTION">TAB</field><field name="STAKE">1</field><next><block type="strader_risk_settings"><field name="LOSS">10</field><field name="PROFIT">0</field><field name="TRADES">5</field><next><block type="strader_restart_rule"><field name="RESTART">continue</field></block></next></block></next></block></next></block></statement></block></xml>');
+  Blockly.Xml.domToWorkspace(fresh,straderBlocklyWorkspace);
+ });
+ updateStraderBlocklySummary();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initStraderBlockly);else initStraderBlockly();
+document.getElementById('symbol')?.addEventListener('change',updateStraderBlocklySummary);
+document.getElementById('direction')?.addEventListener('change',updateStraderBlocklySummary);
 document.getElementById('botStart')?.addEventListener('click',()=>{
  if(straderBotRunning)return;
- const loss=Number(document.getElementById('maxloss').value),limit=Number(document.getElementById('botMaxTrades').value),stake=Number(document.getElementById('botstake').value),target=Number(document.getElementById('botTakeProfit').value);
+ const config=getStraderBlocklyConfig();
+ const loss=config.loss,limit=config.maxTrades,stake=config.stake,target=config.takeProfit;
  if(!Number.isFinite(loss)||loss<1||!Number.isInteger(limit)||limit<1||limit>100||!Number.isFinite(stake)||stake<0.35||stake>10||!Number.isFinite(target)||target<0){setStraderBotStatus('Cannot start','Check stake ($0.35–$10), session loss (at least $1), profit target (zero or more), and trade limit (1–100).');return;}
  if(selectedBalanceAccount==='real'&&!confirm('You selected your REAL Deriv account. Automated orders will use real money. Start the bot?'))return;
  straderBotRunning=true;straderBotPending=false;straderBotTrades=0;straderBotProfit=0;straderBotLastSpread=null;
