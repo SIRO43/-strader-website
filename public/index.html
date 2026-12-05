@@ -465,6 +465,9 @@ function stopDigitConnection(){
 function connectDigitStats(){
  const symbol=document.getElementById('symbol')?.value;
  if(!symbol)return;
+ // A market change invalidates the previous market's signal and tick timestamp.
+ straderBotLastTickAt=0;
+ straderBotLastSpread=null;
  const connectionKey=++digitConnectionKey;
  stopDigitConnection();
  digitSamples=[];
@@ -520,7 +523,8 @@ function connectDigitStats(){
    lastDigitTickAt=Date.now();
    digitPipSize=Number(data.tick.pip_size)||digitPipSize;
    recordPriceTick(data.tick.quote,digitPipSize);
-   straderBotLastTickAt=Date.now();
+   // Feed the strategy engine directly from each fresh Deriv tick; no polling delay.
+   straderBotLastTickAt=lastDigitTickAt;
    evaluateStraderBot(Number(data.tick.quote));
    const digit=digitFromQuote(data.tick.quote,digitPipSize);
    if(digit!==null){
@@ -834,6 +838,15 @@ document.getElementById('plan').addEventListener('click',async()=>{
    if(message.req_id===74){
     if(!message.buy||!message.buy.contract_id){finishDemoTrade('Deriv did not confirm the purchase. Check your demo portfolio before trying again.');return;}
     const contractId=message.buy.contract_id;
+    // Count a bot trade only after Deriv confirms the purchase.
+    if(straderBotPending){
+     straderBotTrades++;
+     const tradeCount=document.getElementById('botTradeCount');
+     if(tradeCount)tradeCount.textContent=String(straderBotTrades);
+     const activity=document.getElementById('botActivity');
+     if(activity)activity.textContent='TRADE PLACED · '+selectedContractName()+' · '+selectedBalanceAccount.toUpperCase()+' · '+new Date().toLocaleTimeString();
+     setStraderBotStatus('Running · trade placed','Deriv confirmed contract '+contractId+'. Tracking live contract updates.');
+    }
     const positions=document.getElementById('positionsMetric');
     const current=Number(positions.textContent);
     positions.textContent=String((Number.isFinite(current)?current:0)+1);
