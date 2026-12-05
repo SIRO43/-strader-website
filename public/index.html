@@ -269,7 +269,9 @@ function drawPriceChart(){
  const canvas=document.getElementById('priceChart');if(!canvas)return;
  const rect=canvas.getBoundingClientRect();if(!rect.width)return;
  const dpr=window.devicePixelRatio||1,w=Math.max(300,Math.floor(rect.width)),h=Math.max(150,Math.floor(rect.height));
- canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr);
+ const targetW=Math.floor(w*dpr),targetH=Math.floor(h*dpr);
+ // Resizing a canvas clears and reallocates its drawing buffer; do it only when its size actually changes.
+ if(canvas.width!==targetW||canvas.height!==targetH){canvas.width=targetW;canvas.height=targetH;}
  const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
  const left=8,right=94,top=12,bottom=16,pw=w-left-right,ph=h-top-bottom;
  const vals=priceSamples.map(p=>p.value);
@@ -335,6 +337,12 @@ function digitFromQuote(quote,pipSize){
  const fixed=value.toFixed(precision);
  const last=fixed.replace(/[.]/g,'').slice(-1);
  return last===''?null:Number(last);
+}
+let digitStatsFramePending=false;
+function scheduleDigitStatsRender(){
+ if(digitStatsFramePending)return;
+ digitStatsFramePending=true;
+ requestAnimationFrame(()=>{digitStatsFramePending=false;renderDigitStats();});
 }
 function renderDigitStats(){
  const grid=document.getElementById('digitGrid');
@@ -411,7 +419,7 @@ function connectDigitStats(){
    if(digit!==null){
     digitSamples.push(digit);
     if(digitSamples.length>1000)digitSamples.shift();
-    renderDigitStats();
+    scheduleDigitStatsRender();
     if(status)status.textContent='Live from Deriv · rolling '+digitSamples.length+'/1,000 ticks';
    }
   }
