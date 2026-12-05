@@ -295,7 +295,7 @@ function drawPriceChart(){
   ctx.save();ctx.strokeStyle=tone;ctx.lineWidth=1;ctx.setLineDash([3,3]);
   ctx.beginPath();ctx.moveTo(left,markerY);ctx.lineTo(left+pw,markerY);ctx.stroke();ctx.restore();
   ctx.fillStyle=tone;ctx.beginPath();ctx.arc(left+pw,markerY,4,0,Math.PI*2);ctx.fill();
-  const label=(chartTradePnl.value>0?'+':'')+chartTradePnl.value.toFixed(2)+' '+chartTradePnl.currency;
+  const label=(chartTradePnl.value>0?'+':'-')+Math.abs(chartTradePnl.value).toFixed(2)+' '+chartTradePnl.currency;
   ctx.font='bold 12px Arial';const bw=ctx.measureText(label).width+18,bh=24;
   const bx=Math.max(left+4,Math.min(left+pw-bw-7,left+pw-bw-10));
   const by=Math.max(top,Math.min(top+ph-bh,markerY-bh-8));
@@ -662,12 +662,16 @@ document.getElementById('plan').addEventListener('click',async()=>{
     if(Number.isFinite(profit)&&livePnl){
      livePnl.textContent=(profit>0?'+':'')+profit.toFixed(2)+' '+currency;
      livePnl.style.color=profit>0?'#00d084':(profit<0?'#e34b5b':'#9fb0c5');
-     const entryRaw=contract.entry_tick??contract.entry_spot??contract.entry_tick_display_value;
-     const spotRaw=contract.current_spot??contract.exit_tick??contract.current_spot_display_value;
-     chartTradePnl={value:profit,currency,entryPrice:Number.isFinite(Number(entryRaw))?Number(entryRaw):chartTradePnl?.entryPrice??null,currentSpot:Number.isFinite(Number(spotRaw))?Number(spotRaw):priceSamples.length?priceSamples[priceSamples.length-1].value:null};drawPriceChart();
+     // The graph receives only the final result when the contract settles.
     }
     if(contract.is_sold){
      if(Number.isFinite(profit)){
+      const entryRaw=contract.entry_tick??contract.entry_spot??contract.entry_tick_display_value;
+      const spotRaw=contract.exit_tick??contract.current_spot??contract.current_spot_display_value;
+      const finalIsProfit=profit>0;
+      const finalAmount=finalIsProfit?profit:Number(demoTradeDetails?.stake||contract.buy_price||0);
+      chartTradePnl={value:finalIsProfit?finalAmount:-finalAmount,currency,entryPrice:Number.isFinite(Number(entryRaw))?Number(entryRaw):null,currentSpot:Number.isFinite(Number(spotRaw))?Number(spotRaw):priceSamples.length?priceSamples[priceSamples.length-1].value:null};
+      drawPriceChart();
       if(straderBotPending){straderBotProfit+=profit;const bp=document.getElementById('botSessionPnl');if(bp){bp.textContent=(straderBotProfit>0?'+':'')+straderBotProfit.toFixed(2)+' '+currency;bp.style.color=straderBotProfit>0?'#00d084':(straderBotProfit<0?'#e34b5b':'#f5f8fc');}}
       demoSessionProfit+=profit;
       const session=document.getElementById('tradeSessionPnl');
@@ -690,7 +694,7 @@ document.getElementById('plan').addEventListener('click',async()=>{
     document.getElementById('positionsNote').textContent='Contracts purchased this session.';
     const details=demoTradeDetails;
     activeDemoContractId=contractId;
-    chartTradePnl={value:0,currency:'USD',entryPrice:null,currentSpot:priceSamples.length?priceSamples[priceSamples.length-1].value:null};drawPriceChart();
+    chartTradePnl=null;drawPriceChart();
     const livePnl=document.getElementById('tradeLivePnl');
     const pnlStatus=document.getElementById('tradePnlStatus');
     if(livePnl){livePnl.textContent='0.00 USD';livePnl.style.color='#9fb0c5';}
