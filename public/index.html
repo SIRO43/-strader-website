@@ -500,6 +500,7 @@ footer{color:#8993a0}
 </section>
 <div class="tabs">
 <button type="button" class="tab active" data-tab="markets" onclick="straderShowTab('markets',this)">Market watch</button>
+<button type="button" class="tab" data-tab="scanner" onclick="straderShowTab('scanner',this)">AI Scanner</button>
 <button type="button" class="tab" data-tab="manual" onclick="straderShowTab('manual',this)">Trade</button>
 <button type="button" class="tab" data-tab="bot" onclick="straderShowTab('bot',this)">Auto trader</button>
 <button type="button" class="tab" data-tab="account" onclick="straderShowTab('account',this)">Account</button>
@@ -524,6 +525,49 @@ function straderShowTab(id,button){
 </div>
 <div class="market-subtitle" id="marketNotice">Loading available Deriv markets…</div>
 </section>
+
+<section id="scanner" class="content panel">
+ <div class="scanner-head">
+  <div><h2>STRADER AI Market Scanner</h2><p class="muted">Live Deriv volatility markets · multi-factor trend and momentum analysis</p></div>
+  <span id="scannerConnection" class="scanner-state">Starting live scan…</span>
+ </div>
+ <div class="scanner-summary">
+  <div><span class="muted">Markets scanned</span><strong id="scannerMarketCount">0</strong></div>
+  <div><span class="muted">Live markets</span><strong id="scannerLiveCount">0</strong></div>
+  <div><span class="muted">Top setup</span><strong id="scannerTopSignal">Waiting</strong></div>
+ </div>
+ <div class="scanner-note">Signals use live ticks, EMA trend, RSI and short-term momentum. A WAIT result means the indicators do not agree. Scores are technical setup scores, not win probabilities or guaranteed outcomes.</div>
+ <div id="scannerResults" class="scanner-results"><div class="scanner-empty">Waiting for live Deriv market data…</div></div>
+ <div class="muted scanner-foot">Scanner is analysis-only. It will not place trades automatically.</div>
+</section>
+<style>
+.scanner-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.scanner-head h2{margin:0 0 5px}
+.scanner-head p{margin:0}
+.scanner-state{font-size:12px;color:#9fb0c8}
+.scanner-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.scanner-summary>div{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:12px}
+.scanner-summary span{display:block;font-size:11px}
+.scanner-summary strong{display:block;font-size:19px;margin-top:5px}
+.scanner-note{font-size:12px;line-height:1.5;color:#aebbd0;background:rgba(255,255,255,.035);padding:11px 12px;border-radius:10px;margin-bottom:12px}
+.scanner-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.scanner-card{min-width:0;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);border-radius:12px;padding:12px}
+.scanner-card-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.scanner-name{font-weight:700;font-size:13px;line-height:1.35}
+.scanner-symbol{font-size:11px;color:#98a8bf;margin-top:3px}
+.scanner-bias{font-size:11px;font-weight:800;letter-spacing:.04em;white-space:nowrap}
+.scanner-bias.up{color:#32d296}.scanner-bias.down{color:#ff727c}.scanner-bias.wait{color:#e8bd67}
+.scanner-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+.scanner-metrics span{font-size:10px;color:#9eacc0;display:block}
+.scanner-metrics strong{font-size:12px;display:block;margin-top:3px}
+.scanner-score{height:5px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;margin:7px 0 10px}
+.scanner-score i{display:block;height:100%;background:#39bd91;border-radius:8px}
+.scanner-open{border:1px solid rgba(255,255,255,.16);background:transparent;color:inherit;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:700;cursor:pointer}
+.scanner-empty{grid-column:1/-1;padding:22px;text-align:center;color:#9eacc0;border:1px dashed rgba(255,255,255,.15);border-radius:12px}
+.scanner-foot{font-size:11px;margin-top:12px}
+@media(max-width:640px){.scanner-results{grid-template-columns:1fr}.scanner-summary{gap:6px}.scanner-summary>div{padding:9px}.scanner-summary strong{font-size:16px}}
+</style>
+
 <section id="manual" class="content panel">
 <h2>Place a trade</h2>
 <div class="price-chart"><div class="price-chart-head"><div class="chart-title-wrap"><strong id="priceChartTitle">Live price chart</strong><span class="chart-mode-label">LINE</span></div><span class="price-current" id="priceCurrent">—</span></div><div class="chart-toolbar" role="group" aria-label="Chart visible tick range"><span>VIEW</span><button type="button" data-chart-range="60">60</button><button type="button" data-chart-range="120" class="active">120</button><button type="button" data-chart-range="300">300</button><button type="button" data-chart-range="1000">1,000</button><span class="chart-toolbar-hint">ticks</span></div><div id="priceChart" role="img" aria-label="Live Deriv price line chart"></div><div class="price-chart-foot"><span id="priceChartStatus">Waiting for Deriv ticks…</span><span id="priceChartRange">—</span></div></div>
@@ -671,6 +715,7 @@ function renderVolatilityMarkets(markets, sourceLabel){
   marketList.appendChild(row);
  });
  if(notice)notice.textContent=markets.length+' markets available · '+sourceLabel;
+ scannerSetMarkets(markets);
 }
 function loadVolatilityMarkets(){
  renderVolatilityMarkets(volatilityFallback,'built-in list while live discovery loads');
@@ -694,6 +739,180 @@ function loadVolatilityMarkets(){
  socket.onerror=()=>clearTimeout(timeout);
  socket.onclose=()=>clearTimeout(timeout);
 }
+
+/* STRADER live multi-market scanner: transparent technical scoring, no auto execution. */
+let scannerMarkets=[];
+let scannerSocket=null;
+let scannerReconnectTimer=null;
+let scannerPingTimer=null;
+let scannerReconnectDelay=1500;
+let scannerGeneration=0;
+let scannerRenderTimer=null;
+const scannerStates=new Map();
+
+function scannerSetMarkets(markets){
+ const next=(Array.isArray(markets)?markets:[]).filter(m=>m&&m.symbol&&(/volatility/i.test(m.name)||/^(R_\\d+|1HZ\\d+V)$/.test(m.symbol)));
+ const unique=Array.from(new Map(next.map(m=>[m.symbol,m])).values());
+ if(!unique.length)return;
+ const changed=unique.map(m=>m.symbol).join('|')!==scannerMarkets.map(m=>m.symbol).join('|');
+ scannerMarkets=unique;
+ const count=document.getElementById('scannerMarketCount');if(count)count.textContent=String(scannerMarkets.length);
+ if(changed)scannerConnect();
+}
+
+function scannerStop(){
+ if(scannerReconnectTimer){clearTimeout(scannerReconnectTimer);scannerReconnectTimer=null;}
+ if(scannerPingTimer){clearInterval(scannerPingTimer);scannerPingTimer=null;}
+ if(scannerSocket){const old=scannerSocket;scannerSocket=null;old.onclose=null;try{old.close();}catch(e){}}
+}
+
+function scannerConnect(){
+ const generation=++scannerGeneration;
+ scannerStop();
+ scannerStates.clear();
+ scannerRender();
+ if(!scannerMarkets.length)return;
+ const state=document.getElementById('scannerConnection');if(state)state.textContent='Connecting to Deriv live feed…';
+ let socket;
+ try{socket=new WebSocket('wss://api.derivws.com/trading/v1/options/ws/public');scannerSocket=socket;}
+ catch(e){scannerScheduleReconnect(generation);return;}
+ socket.onopen=()=>{
+  if(generation!==scannerGeneration)return;
+  scannerReconnectDelay=1500;
+  if(state)state.textContent='Connected · requesting live market ticks';
+  scannerMarkets.forEach((market,index)=>{
+   scannerStates.set(market.symbol,{...market,prices:[],lastSeen:0,historyLoaded:false});
+   socket.send(JSON.stringify({ticks_history:market.symbol,count:120,end:'latest',style:'ticks',req_id:8000+index}));
+   socket.send(JSON.stringify({ticks:market.symbol,subscribe:1,req_id:9000+index}));
+  });
+  scannerPingTimer=setInterval(()=>{if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({ping:1}));},20000);
+ };
+ socket.onmessage=(event)=>{
+  if(generation!==scannerGeneration)return;
+  let data;try{data=JSON.parse(event.data)}catch(e){return;}
+  if(data.error)return;
+  if(data.msg_type==='history'&&data.history){
+   const index=Number(data.req_id)-8000;
+   const market=scannerMarkets[index];
+   if(!market)return;
+   const item=scannerStates.get(market.symbol);if(!item)return;
+   item.prices=(Array.isArray(data.history.prices)?data.history.prices:[]).map(Number).filter(Number.isFinite).slice(-120);
+   item.historyLoaded=true;
+   item.lastSeen=Date.now();
+   scannerRender();
+   return;
+  }
+  if(data.msg_type==='tick'&&data.tick){
+   const symbol=data.tick.symbol||data.echo_req?.ticks;
+   const item=scannerStates.get(symbol);
+   const quote=Number(data.tick.quote);
+   if(!item||!Number.isFinite(quote))return;
+   item.prices.push(quote);
+   if(item.prices.length>120)item.prices.shift();
+   item.lastSeen=Date.now();
+   scannerScheduleRender();
+  }
+ };
+ socket.onerror=()=>{if(generation===scannerGeneration&&state)state.textContent='Deriv feed interrupted · reconnecting';};
+ socket.onclose=()=>{if(generation===scannerGeneration)scannerScheduleReconnect(generation);};
+ scannerScheduleRender();
+}
+
+function scannerScheduleReconnect(generation){
+ if(generation!==scannerGeneration)return;
+ if(scannerReconnectTimer)return;
+ const delay=scannerReconnectDelay;
+ scannerReconnectDelay=Math.min(20000,Math.round(scannerReconnectDelay*1.7));
+ scannerReconnectTimer=setTimeout(()=>{scannerReconnectTimer=null;if(generation===scannerGeneration)scannerConnect();},delay);
+}
+
+function scannerScheduleRender(){
+ if(scannerRenderTimer)return;
+ scannerRenderTimer=setTimeout(()=>{scannerRenderTimer=null;scannerRender();},500);
+}
+
+function scannerEma(values,period){
+ if(!values.length)return 0;
+ const k=2/(period+1);let ema=values[0];
+ for(let i=1;i<values.length;i++)ema=values[i]*k+ema*(1-k);
+ return ema;
+}
+
+function scannerRsi(values,period=14){
+ if(values.length<=period)return 50;
+ let gains=0,losses=0;
+ for(let i=values.length-period;i<values.length;i++){
+  const delta=values[i]-values[i-1];
+  if(delta>0)gains+=delta;else losses-=delta;
+ }
+ if(losses===0)return gains===0?50:100;
+ return 100-(100/(1+gains/losses));
+}
+
+function scannerAnalyse(item){
+ const p=item.prices;
+ if(p.length<30)return {bias:'WAIT',score:0,rsi:50,trend:'Building data',momentum:0,ready:false};
+ const last=p[p.length-1],ema9=scannerEma(p.slice(-40),9),ema21=scannerEma(p.slice(-60),21);
+ const rsi=scannerRsi(p,14);
+ const momentum=last&&p[p.length-9]?(last-p[p.length-9])/p[p.length-9]*100:0;
+ const spread=last?(ema9-ema21)/last*10000:0;
+ const alignedUp=ema9>ema21&&momentum>0&&rsi>=52&&rsi<=72;
+ const alignedDown=ema9<ema21&&momentum<0&&rsi<=48&&rsi>=28;
+ let bias='WAIT',score=0;
+ if(alignedUp||alignedDown){
+  bias=alignedUp?'UP':'DOWN';
+  const trendPart=Math.min(15,Math.abs(spread)*18);
+  const momentumPart=Math.min(15,Math.abs(momentum)*350);
+  const rsiPart=alignedUp?Math.max(0,10-Math.abs(rsi-61)*0.7):Math.max(0,10-Math.abs(rsi-39)*0.7);
+  score=Math.round(Math.min(95,60+trendPart+momentumPart+rsiPart));
+ }
+ return {bias,score,rsi,momentum,trend:ema9>ema21?'Bullish':'Bearish',ready:true,last};
+}
+
+function scannerRender(){
+ const host=document.getElementById('scannerResults');if(!host)return;
+ const live=Array.from(scannerStates.values()).filter(item=>item.lastSeen&&Date.now()-item.lastSeen<30000);
+ const liveCount=document.getElementById('scannerLiveCount');if(liveCount)liveCount.textContent=String(live.length);
+ const state=document.getElementById('scannerConnection');
+ if(state)state.textContent=live.length+' / '+scannerMarkets.length+' markets receiving live ticks';
+ const rows=scannerMarkets.map(market=>{
+  const item=scannerStates.get(market.symbol)||{...market,prices:[],lastSeen:0};
+  return {item,analysis:scannerAnalyse(item)};
+ }).sort((a,b)=>b.analysis.score-a.analysis.score);
+ const top=rows.find(row=>row.analysis.bias!=='WAIT'&&row.analysis.ready);
+ const topLabel=document.getElementById('scannerTopSignal');if(topLabel)topLabel.textContent=top?top.item.symbol+' · '+top.analysis.bias:'No clear setup';
+ if(!rows.length){host.innerHTML='<div class="scanner-empty">No volatility markets discovered yet.</div>';return;}
+ host.replaceChildren();
+ rows.forEach(({item,analysis})=>{
+  const card=document.createElement('article');card.className='scanner-card';
+  const head=document.createElement('div');head.className='scanner-card-top';
+  const identity=document.createElement('div');
+  const name=document.createElement('div');name.className='scanner-name';name.textContent=item.name;
+  const symbol=document.createElement('div');symbol.className='scanner-symbol';symbol.textContent=item.symbol;
+  identity.append(name,symbol);
+  const bias=document.createElement('span');bias.className='scanner-bias '+(analysis.bias==='UP'?'up':analysis.bias==='DOWN'?'down':'wait');bias.textContent=analysis.ready?analysis.bias+' BIAS':'LOADING';
+  head.append(identity,bias);card.append(head);
+  const metrics=document.createElement('div');metrics.className='scanner-metrics';
+  const values=[
+   ['SETUP SCORE',analysis.ready?analysis.score+'/100':'—'],
+   ['RSI (14)',analysis.ready?analysis.rsi.toFixed(1):'—'],
+   ['MOMENTUM',analysis.ready?(analysis.momentum>0?'+':'')+analysis.momentum.toFixed(3)+'%':'—']
+  ];
+  values.forEach(([label,value])=>{const cell=document.createElement('div');const l=document.createElement('span');l.textContent=label;const v=document.createElement('strong');v.textContent=value;cell.append(l,v);metrics.appendChild(cell);});
+  card.appendChild(metrics);
+  const bar=document.createElement('div');bar.className='scanner-score';const fill=document.createElement('i');fill.style.width=analysis.score+'%';fill.style.background=analysis.bias==='DOWN'?'#e56c76':analysis.bias==='UP'?'#32c994':'#c49c52';bar.appendChild(fill);card.appendChild(bar);
+  const foot=document.createElement('div');foot.className='scanner-card-top';
+  const price=document.createElement('span');price.className='scanner-symbol';price.textContent=Number.isFinite(analysis.last)?'Price '+analysis.last.toFixed(2):(item.prices.length?'Price loading':'Waiting for ticks');
+  const open=document.createElement('button');open.type='button';open.className='scanner-open';open.textContent='OPEN MARKET';
+  open.disabled=!analysis.ready;
+  open.addEventListener('click',()=>{
+   const select=document.getElementById('symbol');if(select){select.value=item.symbol;select.dispatchEvent(new Event('change',{bubbles:true}));}
+   const tradeTab=document.querySelector('.tabs .tab[data-tab="manual"]');straderShowTab('manual',tradeTab);
+  });
+  foot.append(price,open);card.appendChild(foot);host.appendChild(card);
+ });
+}
+
 loadVolatilityMarkets();
 
 
