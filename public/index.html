@@ -1319,5 +1319,56 @@ document.getElementById('dashboardDemo')?.addEventListener('click',()=>window.se
 document.getElementById('dashboardReal')?.addEventListener('click',()=>window.setDashboardAccount('real'));
 </script>
 
+
+<!-- STRADER_BALANCE_DISPLAY_GUARD: render account-list balance independently of the live socket -->
+<script>
+(function(){
+ let refreshInProgress=false;
+ let lastSelectedType='demo';
+ async function refreshStraderBalance(){
+  if(refreshInProgress)return;
+  refreshInProgress=true;
+  try{
+   const sessionResponse=await fetch('/api/session',{cache:'no-store',credentials:'same-origin'});
+   if(!sessionResponse.ok)throw new Error('Session check failed');
+   const session=await sessionResponse.json();
+   if(!session.authenticated)return;
+   const activeReal=document.getElementById('dashboardReal')?.classList.contains('active');
+   const select=document.getElementById('balanceAccountSelect');
+   const requested=(select?.value|| (activeReal?'real':'demo')).toLowerCase();
+   const type=requested==='real'?'real':'demo';
+   lastSelectedType=type;
+   const response=await fetch('/api/deriv/accounts',{cache:'no-store',credentials:'same-origin'});
+   const payload=await response.json();
+   if(!response.ok)throw new Error(payload.errors?.[0]?.message||payload.error||'Deriv account lookup failed');
+   const accounts=Array.isArray(payload.data)?payload.data:(payload.data?[payload.data]:[]);
+   const account=accounts.find(item=>String(item.account_type||'').toLowerCase()===type&&String(item.status||'').toLowerCase()==='active');
+   if(!account)throw new Error('No active '+type+' account returned by Deriv');
+   const amount=Number(account.balance);
+   const balance=document.getElementById('balanceMetric');
+   const note=document.getElementById('balanceNote');
+   if(balance&&Number.isFinite(amount)){
+    balance.textContent=amount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+' '+(account.currency||'USD');
+    balance.style.visibility='visible';
+   }
+   if(note)note.textContent=type.toUpperCase()+' account balance · '+(account.account_id||'')+' · refreshed from Deriv';
+   const connection=document.getElementById('connectionMetric');
+   const connectionNote=document.getElementById('connectionNote');
+   if(connection){connection.textContent='Authorized';connection.style.color='#00a86b';}
+   if(connectionNote)connectionNote.textContent='Deriv account data available · '+type.toUpperCase();
+  }catch(error){
+   console.warn('STRADER balance refresh:',error);
+   const note=document.getElementById('balanceNote');
+   if(note&&!document.getElementById('balanceMetric')?.textContent?.trim())note.textContent='Balance temporarily unavailable · retrying';
+  }finally{refreshInProgress=false;}
+ }
+ document.getElementById('dashboardDemo')?.addEventListener('click',()=>setTimeout(refreshStraderBalance,100));
+ document.getElementById('dashboardReal')?.addEventListener('click',()=>setTimeout(refreshStraderBalance,100));
+ document.getElementById('balanceAccountSelect')?.addEventListener('change',()=>setTimeout(refreshStraderBalance,100));
+ refreshStraderBalance();
+ setInterval(refreshStraderBalance,15000);
+})();
+</script>
+
 </body>
 </html>
