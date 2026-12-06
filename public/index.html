@@ -486,6 +486,53 @@ footer{color:#8993a0}
   #manual>.digit-panel .digit-percent{font-size:10px}
 }
 
+
+/* Deriv-inspired Bot Builder layout */
+.bot-builder-page{padding:14px!important;overflow:hidden}
+.bot-builder-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;margin:12px 0;background:var(--panel2);border:1px solid var(--line);border-radius:9px}
+.bot-toolbar-group,.bot-run-group{display:flex;align-items:center;gap:9px}
+.bot-tool-btn{background:transparent;border:0;color:var(--text);font-size:19px;cursor:pointer;padding:7px 10px}
+.bot-tool-btn span{font-size:12px}
+.bot-run-btn{width:auto!important;min-width:86px;background:#32b8ad!important;color:#062b2a!important;margin:0!important}
+.bot-run-status{font-size:12px;color:var(--muted);min-width:125px;text-align:center}
+.bot-builder-grid{display:grid;grid-template-columns:205px minmax(360px,1fr) 310px;gap:12px;min-height:620px}
+.bot-blocks-sidebar,.bot-results-panel{background:var(--panel2);border:1px solid var(--line);border-radius:8px;min-width:0}
+.bot-sidebar-head{display:flex;justify-content:space-between;padding:16px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.bot-sidebar-note{padding:12px 14px;font-size:11px;line-height:1.5;color:var(--muted)}
+.bot-sidebar-search{margin:0 12px 12px;padding:10px;border:1px solid var(--line);border-radius:7px;color:var(--muted);font-size:12px}
+.bot-sidebar-categories>div{padding:12px 14px;border-top:1px solid var(--line);font-size:12px;font-weight:600}
+.bot-sidebar-tip{margin:14px;padding:10px;border-radius:6px;background:#0b1929;color:var(--muted);font-size:11px;line-height:1.45}
+.bot-editor-column{min-width:0;display:flex;flex-direction:column;gap:10px}
+.bot-editor-label{font-size:11px;letter-spacing:.8px;font-weight:700;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.bot-editor-label span{font-weight:400;letter-spacing:0}
+.bot-parameters,.bot-risk-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bot-parameters>div,.bot-risk-inputs>div{min-width:0}
+.bot-readout{min-height:36px;padding:9px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--text);font-size:12px}
+.bot-risk-inputs input{width:100%;box-sizing:border-box}
+#blocklyWorkspace{height:490px;min-height:420px;width:100%;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#f5f7fa}
+#blocklyWorkspace .blocklyToolboxDiv{background:#f4f6f8!important;color:#243447!important}
+#blocklyWorkspace .blocklyTreeLabel{color:#243447!important;font-size:12px!important}
+#blocklyWorkspace .blocklyMainBackground{stroke:#dce2e8!important}
+#blocklyWorkspace .blocklyText{font-family:Arial,sans-serif!important}
+.bot-results-panel{display:flex;flex-direction:column;min-height:620px}
+.bot-results-tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
+.bot-results-tabs button{background:transparent;border:0;border-bottom:2px solid transparent;padding:14px 4px;color:var(--muted);font-size:12px;cursor:pointer}
+.bot-results-tabs button.active{color:var(--text);border-bottom-color:#e05260;font-weight:700}
+.bot-results-body{padding:12px;display:flex;flex-direction:column;flex:1;min-height:0}
+.bot-empty-state{flex:1;min-height:260px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:18px;color:var(--muted)}
+.bot-empty-state b{color:var(--text);font-size:14px}
+.bot-empty-state p{max-width:230px;font-size:12px;line-height:1.55}
+.bot-empty-icon{font-size:36px;opacity:.5;margin-bottom:12px}
+.bot-performance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 6px;padding:15px 0;border-top:1px solid var(--line)}
+.bot-performance-grid div{display:flex;flex-direction:column;gap:7px;min-width:0;text-align:center}
+.bot-performance-grid span{font-size:10px;color:var(--muted)}
+.bot-performance-grid b{font-size:12px;overflow-wrap:anywhere}
+.bot-reset-results{margin-top:auto;padding:10px;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--text);cursor:pointer}
+.bot-log-heading{font-size:13px;font-weight:700;margin:4px 0 12px}
+.bot-log-empty{font-size:12px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
+.bot-account-notice{margin-top:12px}
+@media(max-width:1100px){.bot-builder-grid{grid-template-columns:175px minmax(300px,1fr)}.bot-results-panel{grid-column:1/-1;min-height:350px}.bot-empty-state{min-height:150px}}
+@media(max-width:700px){.bot-builder-page{padding:10px!important}.bot-builder-toolbar{align-items:flex-start;flex-wrap:wrap}.bot-run-group{width:100%;flex-wrap:wrap}.bot-run-status{flex:1;text-align:right}.bot-builder-grid{grid-template-columns:1fr;min-height:0}.bot-blocks-sidebar{display:none}.bot-results-panel{grid-column:auto;min-height:420px}.bot-parameters,.bot-risk-inputs{grid-template-columns:1fr 1fr}#blocklyWorkspace{height:440px;min-height:380px}.bot-editor-label{flex-direction:column;gap:3px}}
 </style>
 </head>
 <body>
@@ -608,30 +655,52 @@ function straderShowTab(id,button){
 </div>
 </div>
 </section>
-<section id="bot" class="content panel strader-bot">
- <div class="bot-topline"><div><h2>STRADER Bot Builder</h2><div class="muted">Build, test and run an automated strategy using your connected Deriv account.</div></div><span class="bot-chip">VISUAL STRATEGY</span></div>
- <div class="bot-toolbar"><div><b>BLOCK WORKSPACE</b><div class="muted">Drag blocks from the toolbox and connect them to build your strategy.</div></div><button class="action bot-apply" id="botResetWorkspace" type="button">RESET BLOCKS</button></div>
- <div class="bot-workspace bot-workspace-deriv">
-  <div class="bot-parameters">
-   <div><label>Market</label><div class="bot-readout" id="botMarketReadout">Selected in Trade tab</div></div>
-   <div><label>Contract</label><div class="bot-readout" id="botContractReadout">Selected in Trade tab</div></div>
-  </div>
-  <div class="bot-risk-inputs">
-   <div><label for="botstake">Default stake (USD)</label><input id="botstake" type="number" min="0.35" max="10" step="0.01" value="1"></div>
-   <div><label for="botMaxTrades">Maximum trades</label><input id="botMaxTrades" type="number" min="1" max="100" step="1" value="5"></div>
-   <div><label for="maxloss">Stop after session loss (USD)</label><input id="maxloss" type="number" min="1" step="0.01" value="10"></div>
-   <div><label for="botTakeProfit">Stop after session profit (USD)</label><input id="botTakeProfit" type="number" min="0" step="0.01" value="0"></div>
-  </div>
-  <div id="blocklyWorkspace" aria-label="STRADER visual bot block workspace"><div class="bot-loading">Loading visual block editor…</div></div>
+<section id="bot" class="content panel strader-bot bot-builder-page">
+ <div class="bot-topline"><div><h2>STRADER Bot Builder</h2><div class="muted">Create, configure and run automated strategies with live Deriv data.</div></div><span class="bot-chip">VISUAL BOT BUILDER</span></div>
+ <div class="bot-builder-toolbar">
+  <div class="bot-toolbar-group"><button class="bot-tool-btn" id="botResetWorkspace" type="button" title="Reset strategy blocks">↻ <span>Reset</span></button></div>
+  <div class="bot-run-group"><button class="action bot-run-btn" id="botStart" type="button">▶ Run</button><button class="action bot-stop" id="botStop" type="button" disabled>Stop</button><span class="bot-run-status" id="botTopStatus">Bot is not running</span></div>
  </div>
- <div class="bot-summary"><b>Strategy preview</b><div id="botStrategySummary">When a live tick arrives → check entry condition → place selected contract → apply session risk limits.</div></div>
- <div class="notice">The bot trades the Demo or Real account selected in the Trade tab. Real-account orders use real funds. Test the strategy on Demo before using Real.</div>
- <div class="row bot-controls"><button class="action" id="botStart" type="button">▶ START BOT</button><button class="action bot-stop" id="botStop" type="button" disabled style="opacity:.5">STOP BOT</button></div>
- <div class="panel bot-monitor"><div class="bot-monitor-head"><div><div class="muted">BOT STATUS</div><div class="metric" id="botStatus">Stopped</div></div><div class="bot-live-dot" id="botLiveDot"></div></div><div class="muted" id="botSignal" style="margin-top:8px">Waiting for start</div>
-  <div class="row bot-stats"><div><div class="muted">Completed / placed trades</div><div class="metric" id="botTradeCount">0</div></div><div><div class="muted">Session profit / loss</div><div class="metric" id="botSessionPnl">0.00 USD</div></div></div>
+ <div class="bot-builder-grid">
+  <aside class="bot-blocks-sidebar">
+   <div class="bot-sidebar-head"><b>Blocks menu</b><span>⌃</span></div>
+   <div class="bot-sidebar-note">Drag blocks into the workspace and connect them to build your strategy.</div>
+   <div class="bot-sidebar-search">⌕ <span>Use the block categories</span></div>
+   <div class="bot-sidebar-categories"><div>Trade parameters</div><div>Purchase conditions</div><div>Sell conditions (optional)</div><div>Restart trading conditions</div><div>Analysis</div><div>Utility</div></div>
+   <div class="bot-sidebar-tip">Choose blocks from the toolbox inside the workspace.</div>
+  </aside>
+  <main class="bot-editor-column">
+   <div class="bot-editor-label">STRATEGY WORKSPACE <span>Drag, connect and configure blocks</span></div>
+   <div class="bot-parameters">
+    <div><label>Market</label><div class="bot-readout" id="botMarketReadout">Selected in Trade tab</div></div>
+    <div><label>Contract</label><div class="bot-readout" id="botContractReadout">Selected in Trade tab</div></div>
+   </div>
+   <div class="bot-risk-inputs">
+    <div><label for="botstake">Default stake (USD)</label><input id="botstake" type="number" min="0.35" max="10" step="0.01" value="1"></div>
+    <div><label for="botMaxTrades">Maximum trades</label><input id="botMaxTrades" type="number" min="1" max="100" step="1" value="5"></div>
+    <div><label for="maxloss">Stop after session loss (USD)</label><input id="maxloss" type="number" min="1" step="0.01" value="10"></div>
+    <div><label for="botTakeProfit">Stop after session profit (USD)</label><input id="botTakeProfit" type="number" min="0" step="0.01" value="0"></div>
+   </div>
+   <div id="blocklyWorkspace" aria-label="STRADER visual bot block workspace"><div class="bot-loading">Loading visual block editor…</div></div>
+   <div class="bot-summary"><b>Strategy preview</b><div id="botStrategySummary">When a live tick arrives → check entry condition → place selected contract → apply session risk limits.</div></div>
+  </main>
+  <aside class="bot-results-panel">
+   <div class="bot-results-tabs"><button type="button" class="active" data-bot-tab="summary">Summary</button><button type="button" data-bot-tab="transactions">Transactions</button><button type="button" data-bot-tab="journal">Journal</button></div>
+   <div class="bot-results-body" id="botSummaryPane">
+    <div class="bot-empty-state"><div class="bot-empty-icon">▤</div><b id="botStatus">Stopped</b><p id="botSignal">When you are ready to trade, press Run. You can track your bot's performance here.</p></div>
+    <div class="bot-performance-grid">
+     <div><span>Total stake</span><b id="botTotalStake">0.00 USD</b></div><div><span>Total payout</span><b id="botTotalPayout">0.00 USD</b></div><div><span>No. of runs</span><b id="botTradeCount">0</b></div>
+     <div><span>Contracts lost</span><b id="botLostCount">0</b></div><div><span>Contracts won</span><b id="botWonCount">0</b></div><div><span>Total profit/loss</span><b id="botSessionPnl">0.00 USD</b></div>
+    </div>
+    <button class="bot-reset-results" type="button" id="botResetStats">Reset statistics</button>
+   </div>
+   <div class="bot-results-body" id="botTransactionsPane" hidden><div class="bot-log-heading">Recent transactions</div><div id="botTransactionsList" class="bot-log-empty">No transactions yet.</div></div>
+   <div class="bot-results-body" id="botJournalPane" hidden><div class="bot-log-heading">Bot journal</div><div id="botActivity" class="bot-log-empty">No bot activity yet.</div></div>
+  </aside>
  </div>
- <div class="bot-history"><b>Strategy activity</b><div id="botActivity" class="muted">No bot activity yet.</div></div>
+ <div class="notice bot-account-notice">The bot trades the Demo or Real account selected in the Trade tab. Real-account orders use real funds. Test your strategy on Demo before using Real.</div>
  <div class="bot-hint">Strategy signals are rule-based indicators, not guaranteed predictions. STRADER displays actual Deriv execution and settlement results.</div>
+ <div class="bot-live-dot" id="botLiveDot" style="display:none"></div>
 </section>
 <section id="account" class="content panel">
 <h2>Deriv account</h2>
@@ -1735,6 +1804,20 @@ document.getElementById('botStart')?.addEventListener('click',()=>{
 });
 document.getElementById('botStop')?.addEventListener('click',()=>stopStraderBot('Stopped by trader. Any open contract will continue to settle.'));
 document.getElementById('accountType')?.addEventListener('change',()=>{if(straderBotRunning)stopStraderBot('Account changed. Restart the bot to confirm the account.');});
+
+/* Bot Builder result tabs and statistics */
+document.querySelectorAll('[data-bot-tab]').forEach(btn=>btn.addEventListener('click',()=>{
+ const tab=btn.dataset.botTab;
+ document.querySelectorAll('[data-bot-tab]').forEach(x=>x.classList.toggle('active',x===btn));
+ ['summary','transactions','journal'].forEach(name=>{const pane=document.getElementById('bot'+name[0].toUpperCase()+name.slice(1)+'Pane');if(pane)pane.hidden=name!==tab;});
+}));
+document.getElementById('botResetStats')?.addEventListener('click',()=>{
+ if(straderBotRunning){setStraderBotStatus('Cannot reset','Stop the bot before resetting statistics.');return;}
+ straderBotTrades=0;straderBotProfit=0;
+ const count=document.getElementById('botTradeCount'),pnl=document.getElementById('botSessionPnl'),activity=document.getElementById('botActivity');
+ if(count)count.textContent='0';if(pnl)pnl.textContent='0.00 USD';if(activity)activity.textContent='No bot activity yet.';
+ ['botTotalStake','botTotalPayout','botWonCount','botLostCount'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='0.00 USD';});
+});
 function formatMarkupMoney(value){
  const n=Number(value);
  return Number.isFinite(n)?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n):'—';
