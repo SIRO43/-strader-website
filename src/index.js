@@ -34,13 +34,13 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // Safe official-bot launcher: keep the STRADER dashboard and its OAuth
-    // session isolated; do not copy Deriv access tokens into another app.
-    if ((url.pathname === "/bot" || url.pathname === "/bot/") && request.method === "GET") {
+    // Normalize the bot URL. The official STRADER-branded Deriv Bot is served
+    // from public/bot by the static-assets binding below.
+    if (url.pathname === "/bot" && request.method === "GET") {
       return new Response(null, {
-        status: 302,
+        status: 308,
         headers: {
-          "Location": "https://app.deriv.com/bot",
+          "Location": "/bot/" + url.search,
           "Cache-Control": "no-store"
         }
       });
