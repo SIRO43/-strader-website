@@ -731,7 +731,7 @@ function loadVolatilityMarkets(){
   const found=payload.active_symbols.map(item=>({
    symbol:item.underlying_symbol||item.symbol,
    name:item.underlying_symbol_name||item.display_name||item.symbol
-  })).filter(item=>item.symbol&&(/^(R_\\d+|1HZ\\d+V)$/.test(item.symbol)||/volatility/i.test(item.name)));
+  })).filter(item=>item.symbol&&(/^(R_\d+|1HZ\d+V)$/.test(item.symbol)||/volatility/i.test(item.name)));
   const unique=Array.from(new Map(found.map(item=>[item.symbol,item])).values());
   unique.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
   if(unique.length)renderVolatilityMarkets(unique,'live Deriv active-symbols feed');
