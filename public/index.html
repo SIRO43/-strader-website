@@ -518,7 +518,7 @@ footer{color:#8993a0}
 .bot-results-tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
 .bot-results-tabs button{background:transparent;border:0;border-bottom:2px solid transparent;padding:14px 4px;color:var(--muted);font-size:12px;cursor:pointer}
 .bot-results-tabs button.active{color:var(--text);border-bottom-color:#e05260;font-weight:700}
-.bot-results-body{padding:12px;display:flex;flex-direction:column;flex:1;min-height:0}
+.bot-results-body{padding:12px;display:flex;flex-direction:column;flex:1;min-height:0}.bot-results-body[hidden]{display:none!important}
 .bot-empty-state{flex:1;min-height:260px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:18px;color:var(--muted)}
 .bot-empty-state b{color:var(--text);font-size:14px}
 .bot-empty-state p{max-width:230px;font-size:12px;line-height:1.55}
@@ -1522,7 +1522,7 @@ let activeDemoContractId=null;
 
 function setDemoMessage(message){document.getElementById('planresult').textContent=message;}
 function setStraderBotStatus(status,detail){
- const s=document.getElementById('botStatus'),d=document.getElementById('botSignal');if(s)s.textContent=status;if(detail&&d)d.textContent=detail;
+ const s=document.getElementById('botStatus'),d=document.getElementById('botSignal'),top=document.getElementById('botTopStatus');if(s)s.textContent=status;if(top)top.textContent=status;if(detail&&d)d.textContent=detail;
  const a=document.getElementById('botStart'),b=document.getElementById('botStop');if(a){a.disabled=straderBotRunning;a.style.opacity=straderBotRunning?'.5':'1';}if(b){b.disabled=!straderBotRunning;b.style.opacity=straderBotRunning?'1':'.5';}
 }
 function stopStraderBot(reason){straderBotRunning=false;const dot=document.getElementById('botLiveDot');if(dot)dot.classList.remove('running');setStraderBotStatus('Stopped',reason||'Stopped. Any open contract will settle.');}
