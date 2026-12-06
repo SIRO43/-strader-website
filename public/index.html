@@ -906,15 +906,14 @@ function scannerRenderContractFits(rows){
   const mean=returns.length?returns.reduce((a,b)=>a+b,0)/returns.length:0;
   const volatility=returns.length?Math.sqrt(returns.reduce((sum,v)=>sum+(v-mean)**2,0)/returns.length)*100:NaN;
   const recentDigits=digits.slice(-40);
-  const digitSignal=(predicate,baseline)=>{
-   const fullRate=total?count(predicate)/total:0;
-   const recentRate=recentDigits.length?recentDigits.filter(predicate).length/recentDigits.length:0;
-   const fullLift=fullRate-baseline,recentLift=recentRate-baseline;
-   const consistent=(fullLift>0&&recentLift>0)||(fullLift<0&&recentLift<0);
-   const strength=Math.max(0,Math.min(100,Math.round(50+Math.abs(fullLift)*180+Math.abs(recentLift)*120)));
+  const digitSignal=(winPredicate)=>{
+   const lossPredicate=d=>!winPredicate(d);
+   const fullLossRate=total?digits.filter(lossPredicate).length/total:0;
+   const recentLossRate=recentDigits.length?recentDigits.filter(lossPredicate).length/recentDigits.length:0;
    const enough=total>=100&&recentDigits.length>=35;
-   const favorable=consistent&&Math.abs(fullLift)>=.035&&Math.abs(recentLift)>=.05;
-   return {fullRate,recentRate,strength,ready:enough&&favorable};
+   const ready=enough&&fullLossRate<.10&&recentLossRate<.10;
+   const strength=Math.max(0,Math.min(100,Math.round((1-Math.max(fullLossRate,recentLossRate)/.10)*100)));
+   return {fullLossRate,recentLossRate,strength,ready,enough};
   };
   return {...row,digits,counts,total,count,volatility,digitSignal};
  });
@@ -923,8 +922,8 @@ function scannerRenderContractFits(rows){
   {title:'FALL',contract:'PUT',kind:'trend',bias:'DOWN',duration:r=>r.analysis.score>=80?8:r.analysis.score>=68?5:3,durationReason:r=>r.analysis.score>=80?'Stronger trend alignment · 8-tick review horizon':r.analysis.score>=68?'Moderate trend alignment · 5-tick review horizon':'Developing trend · shorter 3-tick review horizon',detail:r=>r.analysis.trend+' trend · RSI '+r.analysis.rsi.toFixed(1)},
   {title:'OVER '+barrier,contract:'DIGITOVER',kind:'digits',predicate:d=>d>barrier,baseline:(9-barrier)/10,duration:()=>1,durationReason:()=> '1-tick contract · wait for consistent digit-distribution evidence',measure:r=>r.total?r.count(d=>d>barrier)/r.total*100:-1,detail:r=>r.count(d=>d>barrier)+' of '+r.total+' observed digits above '+barrier},
   {title:'UNDER '+barrier,contract:'DIGITUNDER',kind:'digits',predicate:d=>d<barrier,baseline:barrier/10,duration:()=>1,durationReason:()=> '1-tick contract · wait for consistent digit-distribution evidence',measure:r=>r.total?r.count(d=>d<barrier)/r.total*100:-1,detail:r=>r.count(d=>d<barrier)+' of '+r.total+' observed digits below '+barrier},
-  {title:'EVEN',contract:'DIGITEVEN',kind:'digits',duration:()=>1,durationReason:()=> '1-tick expiry suggestion · parity is not predictable from recent frequency',measure:r=>r.total?r.count(d=>d%2===0)/r.total*100:-1,detail:r=>r.count(d=>d%2===0)+' of '+r.total+' observed digits even'},
-  {title:'ODD',contract:'DIGITODD',kind:'digits',duration:()=>1,durationReason:()=> '1-tick expiry suggestion · parity is not predictable from recent frequency',measure:r=>r.total?r.count(d=>d%2===1)/r.total*100:-1,detail:r=>r.count(d=>d%2===1)+' of '+r.total+' observed digits odd'},
+  {title:'EVEN',contract:'DIGITEVEN',kind:'digits',predicate:d=>d%2===0,baseline:.5,duration:()=>1,durationReason:()=> '1-tick expiry suggestion · parity is not predictable from recent frequency',measure:r=>r.total?r.count(d=>d%2===0)/r.total*100:-1,detail:r=>r.count(d=>d%2===0)+' of '+r.total+' observed digits even'},
+  {title:'ODD',contract:'DIGITODD',kind:'digits',predicate:d=>d%2===1,baseline:.5,duration:()=>1,durationReason:()=> '1-tick expiry suggestion · parity is not predictable from recent frequency',measure:r=>r.total?r.count(d=>d%2===1)/r.total*100:-1,detail:r=>r.count(d=>d%2===1)+' of '+r.total+' observed digits odd'},
   {title:'MATCHES '+barrier,contract:'DIGITMATCH',kind:'digits',duration:()=>1,durationReason:()=> '1-tick expiry suggestion · a match is a single final-digit event',measure:r=>r.total?r.count(d=>d===barrier)/r.total*100:-1,detail:r=>r.count(d=>d===barrier)+' of '+r.total+' observed digits matched '+barrier},
   {title:'DIFFERS '+barrier,contract:'DIGITDIFF',kind:'digits',duration:()=>1,durationReason:()=> '1-tick expiry suggestion · a differ is a single final-digit event',measure:r=>r.total?r.count(d=>d!==barrier)/r.total*100:-1,detail:r=>r.count(d=>d!==barrier)+' of '+r.total+' observed digits differed from '+barrier},
   {title:'ACCUMULATOR',contract:'ACCU',kind:'volatility',duration:()=>null,durationReason:()=> 'No fixed tick duration · accumulator positions are managed by growth rate and exit timing',measure:r=>Number.isFinite(r.volatility)?r.volatility:-1,detail:r=>'Observed tick-return volatility '+(Number.isFinite(r.volatility)?r.volatility.toFixed(4)+'%':'—')+' · lower recent variation ranks higher'}
@@ -934,7 +933,7 @@ function scannerRenderContractFits(rows){
   let candidates=digitRows.filter(r=>config.kind==='trend'?r.analysis.bias===config.bias:config.kind==='digits'?r.total>=30:Number.isFinite(r.volatility));
   candidates.sort((a,b)=>{
    if(config.kind==='trend')return b.analysis.score-a.analysis.score;
-   if(config.kind==='digits'&&config.predicate){const as=a.digitSignal(config.predicate,config.baseline),bs=b.digitSignal(config.predicate,config.baseline);if(as.ready!==bs.ready)return as.ready?-1:1;return bs.strength-as.strength;}
+   if(config.kind==='digits'&&config.predicate){const as=a.digitSignal(config.predicate),bs=b.digitSignal(config.predicate);if(as.ready!==bs.ready)return as.ready?-1:1;return bs.strength-as.strength;}
    const av=config.measure(a),bv=config.measure(b);
    return config.kind==='volatility'?av-bv:bv-av;
   });
@@ -976,7 +975,7 @@ function scannerRenderContractFits(rows){
    }else if(Number.isFinite(quote)){
     entryLine('LIVE MARKET PRICE',quote.toFixed(precision));
     entryLine('DIGIT BARRIER',(['DIGITOVER','DIGITUNDER','DIGITMATCH','DIGITDIFF'].includes(config.contract))?String(barrier):'Not applicable');
-    if(config.kind==='digits'&&config.predicate){const sig=best.digitSignal(config.predicate,config.baseline);entryLine('PREFERRED OUTCOME',config.title.split(' ')[0]);entryLine('40-TICK FREQUENCY',(sig.recentRate*100).toFixed(1)+'%');entryLine('120-TICK FREQUENCY',(sig.fullRate*100).toFixed(1)+'%');entryLine('SIGNAL SCORE',sig.strength+'/100 · heuristic');entryLine('ENTRY STATUS',sig.ready?'WATCH NEXT TICK — SIGNAL ALIGNED':'WAIT — NO CLEAR DIGIT EDGE');const note=document.createElement('div');note.className='scanner-fit-detail';note.textContent='Requires both recent and wider samples to exceed the theoretical baseline consistently. Historical frequency does not predict the next digit or guarantee an advantage.';entry.appendChild(note);}
+    if(config.kind==='digits'&&config.predicate){const sig=best.digitSignal(config.predicate);entryLine('CONTRACT',config.title);entryLine('LOSING DIGITS · LAST 40',(sig.recentLossRate*100).toFixed(1)+'%');entryLine('LOSING DIGITS · LAST 120',(sig.fullLossRate*100).toFixed(1)+'%');entryLine('REQUIRED THRESHOLD','Below 10% in BOTH samples');entryLine('SIGNAL SCORE',sig.strength+'/100 · threshold proximity');entryLine('ENTRY STATUS',sig.ready?'THRESHOLD MET — REVIEW ENTRY':'WAIT — THRESHOLD NOT MET');const note=document.createElement('div');note.className='scanner-fit-detail';note.textContent='For Over, losing digits are barrier and below; for Under, barrier and above; for Even/Odd, the opposite parity. A threshold match is historical screening only, not a prediction or guaranteed entry.';entry.appendChild(note);}
     else{entryLine('ENTRY STATUS','CHECK LIVE QUOTE BEFORE PURCHASE');const note=document.createElement('div');note.className='scanner-fit-detail';note.textContent='Digit outcomes are uncertain; observed frequency is descriptive, not predictive.';entry.appendChild(note);}
    }else{
     entryLine('ENTRY STATUS','WAIT — live quote unavailable');
