@@ -1,0 +1,17 @@
+name: Build official Deriv Bot
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build official Deriv Bot into STRADER assets
+        run: npm run build:bot
+      - name: Verify staged app
+        run: test -s public/bot/index.html
