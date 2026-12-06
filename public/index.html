@@ -231,6 +231,108 @@ footer{color:#71869c}
 }
 @media(max-width:360px){.grid>.panel{padding:9px 5px}.grid .muted{font-size:8px}.grid .metric{font-size:14px}}
 
+
+/* STRADER Deriv-Trader-inspired workspace refresh — CSS only */
+:root{
+ --bg:#f4f6f8;--panel:#ffffff;--panel2:#f8f9fb;--green:#00a86b;
+ --muted:#697586;--line:#e1e5ea;--gold:#ff444f;--red:#e84b5b;
+}
+html,body{background:var(--bg);color:#202833;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+body{background:#f4f6f8;letter-spacing:0}
+header{height:62px;padding:0 max(18px,calc((100vw - 1440px)/2));background:#fff;border-bottom:1px solid #e5e8ec;box-shadow:0 2px 8px #17202b0a;backdrop-filter:none}
+.logo{color:#ff444f;text-shadow:none;font-size:23px;letter-spacing:2px}
+.status{background:#f7f8fa;border:1px solid #e3e7eb;color:#586575;border-radius:6px;padding:7px 10px}
+main{max-width:1440px;padding:22px 24px 36px}
+.welcome{margin:0 0 15px}
+.welcome h1{color:#202833;font-size:25px;font-weight:700;letter-spacing:-.5px}
+.account-switch{background:#fff;border:1px solid #e1e5ea;border-radius:8px;padding:3px;margin-bottom:14px}
+.account-choice{color:#667384;border-radius:6px;font-size:11px;padding:9px 18px}
+.account-choice.active{background:#ff444f;color:#fff}
+.account-choice[data-account="real"].active{background:#202833;color:#fff}
+.grid{gap:12px;margin:0 0 16px}
+.grid>.panel{background:#fff;border:1px solid #e3e7eb;border-radius:9px;box-shadow:0 1px 3px #17202b08;min-height:94px;padding:15px 17px}
+.grid>.panel:after{display:none}
+.grid .muted{color:#758191;font-size:11px;letter-spacing:.035em}
+.grid .metric{color:#202833;font-size:25px;margin:7px 0 3px}
+#connectionMetric{font-size:19px}
+.tabs{width:100%;background:#fff;border:1px solid #e3e7eb;border-radius:9px;padding:4px;margin:0 0 12px;gap:3px}
+.tab{background:transparent;color:#687586;border:0;border-radius:6px;padding:11px 17px;font-size:12px;font-weight:650}
+.tab:hover{background:#f5f6f8;color:#202833}
+.tab.active{background:#ff444f;color:#fff;border-color:#ff444f;box-shadow:none}
+.content.panel{background:#fff;border:1px solid #e3e7eb;border-radius:10px;box-shadow:0 1px 4px #17202b08;padding:18px;color:#202833}
+.content>h2,.panel h2{color:#202833;font-size:16px;font-weight:700}
+.market-list{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.market{background:#fff;border:1px solid #e1e5ea;border-radius:8px;padding:12px;color:#26313e}
+.market:hover{background:#fff7f7;border-color:#ff8b91;transform:translateY(-1px)}
+.market span:first-child{color:#26313e}
+.market span:last-child{color:#7c8795}
+.notice{background:#f7f8fa;border:1px solid #e5e8ec;color:#5e6a79;border-radius:8px}
+input,select{background:#fff;color:#202833;border:1px solid #d8dee5;border-radius:7px}
+input:focus,select:focus{outline:2px solid #ff444f30;border-color:#ff444f}
+label{color:#647181;font-weight:650}
+.action{background:#ff444f;color:#fff;border-radius:7px;box-shadow:none}
+.action.buy-green{background:#00a86b;color:#fff}
+.action.buy-red{background:#e84b5b;color:#fff}
+.action:hover{filter:brightness(.97);transform:translateY(-1px)}
+#plan{background:#00a86b;color:#fff;letter-spacing:.06em}
+.price-chart{background:#fff;border:1px solid #e2e7ed;border-radius:9px;padding:12px}
+.price-chart-head strong{color:#273240}
+.price-current{color:#00a86b}
+.price-chart canvas{height:290px}
+.price-chart-foot{color:#7c8795}
+.digit-panel{background:#fafbfc;border:1px solid #e3e7eb;border-radius:9px;padding:12px}
+#manual.content{display:none}
+#manual.content.active{display:grid;grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:auto auto auto auto auto auto;gap:12px;align-items:start}
+#manual>h2{grid-column:1/-1;margin:0 0 2px}
+#manual>.price-chart{grid-column:1;grid-row:2}
+#manual>.digit-panel{grid-column:1;grid-row:3}
+#manual>.notice:not([id]){display:none}
+#manual>.row{grid-column:2;grid-row:2;display:grid;grid-template-columns:1fr;gap:3px;width:100%;padding:12px;border:1px solid #e3e7eb;border-radius:9px;background:#fafbfc}
+#manual>.row>div{min-width:0}
+#manual>.row label{margin-top:8px}
+#manual>#plan{grid-column:2;grid-row:3;width:100%;min-height:46px;margin:0}
+#manual>#realRiskNotice{grid-column:2;grid-row:4;margin:0}
+#manual>#planresult{grid-column:2;grid-row:5;margin:0}
+#manual>.panel[style*="margin-top"]{grid-column:1/-1;grid-row:6;margin-top:0!important;background:#fafbfc!important;border:1px solid #e3e7eb}
+#manual .panel[style*="margin-top"] .metric{color:#202833}
+.strader-bot.content.panel{background:#fff}
+.strader-bot .bot-block{background:#f7f9fc;color:#243142;border-color:#dce3eb}
+.strader-bot .bot-readout{background:#fff;color:#243142;border-color:#dce3eb}
+.strader-bot .bot-summary{background:#f7f9fc;border-color:#dce3eb;color:#243142}
+.strader-bot .bot-summary div{color:#5d6b7b}
+.strader-bot .bot-monitor,.strader-bot .bot-history{background:#f8fafc!important;border-color:#e0e6ed;color:#243142}
+.strader-bot .bot-monitor .metric{color:#243142}
+#blocklyWorkspace{border-color:#dce3eb}
+footer{color:#8993a0}
+@media(max-width:900px){
+ .market-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #manual.content.active{grid-template-columns:minmax(0,1fr) 290px}
+}
+@media(max-width:700px){
+ header{height:54px;padding:0 12px}
+ .logo{font-size:20px}
+ main{padding:12px 9px 24px}
+ .welcome h1{font-size:22px}
+ .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .grid>.panel{padding:10px 7px;min-height:82px}
+ .grid .metric{font-size:clamp(14px,4vw,20px)}
+ .tabs{width:100%;border-radius:8px}
+ .tab{padding:10px 12px}
+ .content.panel{padding:11px}
+ .market-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #manual.content.active{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+ #manual>h2,#manual>.price-chart,#manual>.digit-panel,#manual>.row,#manual>#plan,#manual>#realRiskNotice,#manual>#planresult,#manual>.panel[style*="margin-top"]{grid-column:1;grid-row:auto}
+ #manual>.row{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px}
+ #manual>.price-chart canvas{height:205px}
+ #manual>.panel[style*="margin-top"] .row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .strader-bot .bot-block{background:#f7f9fc}
+}
+@media(max-width:360px){
+ .grid>.panel{padding:8px 5px}
+ .grid .metric{font-size:13px}
+ .tab{padding:9px 10px}
+}
+
 </style>
 </head>
 <body>
