@@ -536,7 +536,7 @@ function straderShowTab(id,button){
   <div><span class="muted">Live markets</span><strong id="scannerLiveCount">0</strong></div>
   <div><span class="muted">Top setup</span><strong id="scannerTopSignal">Waiting</strong></div>
  </div>
- <div class="scanner-note">Signals use live ticks, EMA trend, RSI and short-term momentum. A WAIT result means the indicators do not agree. Scores are technical setup scores, not win probabilities or guaranteed outcomes.</div>
+ <div class="scanner-note">Directional rankings use live EMA trend, RSI and momentum. Digit rankings show only the recent observed digit frequencies, not predictions of the next digit. Accumulator rankings compare recent tick-return variation. Scores and rankings are not win probabilities or guaranteed outcomes.</div>
  <div id="scannerBestSetup" class="scanner-best" aria-live="polite"><div class="scanner-best-kicker">STRADER TOP LIVE SETUP</div><div class="scanner-best-empty">Waiting for a clear, live technical setup…</div></div>
  <div class="scanner-fit-head"><div><h3>Best market by trade type</h3><p class="muted">Each contract is ranked separately using its relevant live-market measurements.</p></div><label class="scanner-barrier-label" for="scannerBarrier">Digit barrier <select id="scannerBarrier"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select></label></div>
  <div id="scannerContractFits" class="scanner-fit-grid"><div class="scanner-empty">Collecting enough live ticks to compare contract types…</div></div>
