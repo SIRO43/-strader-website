@@ -554,7 +554,7 @@ function straderShowTab(id,button){
 .scanner-summary strong{display:block;font-size:19px;margin-top:5px}
 .scanner-note{font-size:12px;line-height:1.5;color:#aebbd0;background:rgba(255,255,255,.035);padding:11px 12px;border-radius:10px;margin-bottom:12px}
 .scanner-best{margin:0 0 12px;padding:15px;border:1px solid #28634f;border-radius:13px;background:linear-gradient(120deg,#10352d,#102237 75%);box-shadow:inset 3px 0 #00d084}.scanner-best-kicker{font-size:10px;font-weight:850;letter-spacing:.14em;color:#75e4b9;margin-bottom:8px}.scanner-best-empty{font-size:13px;color:#b5c6d8}.scanner-best-main{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.scanner-best-name{font-size:17px;font-weight:800}.scanner-best-symbol{font-size:11px;color:#a9bfd0;margin-top:3px}.scanner-best-bias{font-size:12px;font-weight:900;letter-spacing:.08em}.scanner-best-bias.up{color:#49e0a9}.scanner-best-bias.down{color:#ff858d}.scanner-best-stats{display:flex;gap:15px;flex-wrap:wrap;margin-top:12px}.scanner-best-stats span{font-size:10px;color:#a9bfd0}.scanner-best-stats strong{display:block;color:#f5f8fc;font-size:13px;margin-top:3px}.scanner-best-action{border:1px solid #3e9a79;background:#00d084;color:#062016;border-radius:8px;padding:9px 12px;font-size:11px;font-weight:850;cursor:pointer}.scanner-best-action:disabled{opacity:.5;cursor:not-allowed}
-.scanner-fit-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:16px 0 10px}.scanner-fit-head h3{font-size:16px;margin:0 0 4px}.scanner-fit-head p{font-size:11px;margin:0}.scanner-barrier-label{font-size:11px;color:#aebbd0}.scanner-barrier-label select{margin-left:6px;background:#102033;color:#f4f7fb;border:1px solid rgba(255,255,255,.2);border-radius:7px;padding:6px}.scanner-fit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:14px}.scanner-fit-card{min-width:0;padding:11px;border:1px solid rgba(255,255,255,.11);border-radius:11px;background:rgba(255,255,255,.035)}.scanner-fit-title{font-size:11px;font-weight:850;letter-spacing:.04em;color:#a9bad0}.scanner-fit-market{font-size:13px;font-weight:800;margin-top:8px;line-height:1.35}.scanner-fit-symbol{font-size:10px;color:#91a5bd;margin-top:2px}.scanner-fit-value{font-size:12px;font-weight:800;margin-top:9px}.scanner-fit-detail{font-size:10px;color:#a9b7c9;margin-top:4px;line-height:1.4}.scanner-fit-action{margin-top:10px;width:100%;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;border-radius:7px;padding:7px;font-size:10px;font-weight:800;cursor:pointer}.scanner-fit-action:disabled{opacity:.45;cursor:not-allowed}.scanner-fit-empty{font-size:11px;color:#a9b7c9;margin-top:8px;line-height:1.4}@media(max-width:760px){.scanner-fit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.scanner-fit-grid{grid-template-columns:1fr}.scanner-fit-head{align-items:flex-start}.scanner-barrier-label{width:100%}.scanner-barrier-label select{float:right}}
+.scanner-fit-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:16px 0 10px}.scanner-fit-head h3{font-size:16px;margin:0 0 4px}.scanner-fit-head p{font-size:11px;margin:0}.scanner-barrier-label{font-size:11px;color:#aebbd0}.scanner-barrier-label select{margin-left:6px;background:#102033;color:#f4f7fb;border:1px solid rgba(255,255,255,.2);border-radius:7px;padding:6px}.scanner-fit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:14px}.scanner-fit-card{min-width:0;padding:11px;border:1px solid rgba(255,255,255,.11);border-radius:11px;background:rgba(255,255,255,.035)}.scanner-fit-title{font-size:11px;font-weight:850;letter-spacing:.04em;color:#a9bad0}.scanner-fit-market{font-size:13px;font-weight:800;margin-top:8px;line-height:1.35}.scanner-fit-symbol{font-size:10px;color:#91a5bd;margin-top:2px}.scanner-fit-value{font-size:12px;font-weight:800;margin-top:9px}.scanner-fit-detail{font-size:10px;color:#a9b7c9;margin-top:4px;line-height:1.4}.scanner-fit-action{margin-top:10px;width:100%;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;border-radius:7px;padding:7px;font-size:10px;font-weight:800;cursor:pointer}.scanner-fit-action:disabled{opacity:.45;cursor:not-allowed}.scanner-fit-duration{font-size:12px;font-weight:850;color:#67e4b2;margin-top:10px;letter-spacing:.02em}.scanner-fit-empty{font-size:11px;color:#a9b7c9;margin-top:8px;line-height:1.4}@media(max-width:760px){.scanner-fit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.scanner-fit-grid{grid-template-columns:1fr}.scanner-fit-head{align-items:flex-start}.scanner-barrier-label{width:100%}.scanner-barrier-label select{float:right}}
 .scanner-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .scanner-card{min-width:0;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);border-radius:12px;padding:12px}
 .scanner-card-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
@@ -875,13 +875,18 @@ function scannerAnalyse(item){
  return {bias,score,rsi,momentum,trend:ema9>ema21?'Bullish':'Bearish',ready:true,last};
 }
 
-function scannerOpenContractMarket(row,contract,barrier){
+function scannerOpenContractMarket(row,contract,barrier,ticks){
  const symbolSelect=document.getElementById('symbol');
  const directionSelect=document.getElementById('direction');
  if(symbolSelect){symbolSelect.value=row.item.symbol;symbolSelect.dispatchEvent(new Event('change',{bubbles:true}));}
  if(directionSelect){directionSelect.value=contract;directionSelect.dispatchEvent(new Event('change',{bubbles:true}));}
  if(['DIGITOVER','DIGITUNDER','DIGITMATCH','DIGITDIFF'].includes(contract)){
   const input=document.getElementById('barrier');if(input)input.value=String(barrier);
+ }
+ const durationInput=document.getElementById('duration');
+ if(durationInput&&Number.isInteger(ticks)&&ticks>=1&&ticks<=10){
+  durationInput.value=String(ticks);
+  durationInput.dispatchEvent(new Event('change',{bubbles:true}));
  }
  const tradeTab=document.querySelector('.tabs .tab[data-tab="manual"]');
  straderShowTab('manual',tradeTab);
@@ -903,15 +908,15 @@ function scannerRenderContractFits(rows){
   return {...row,digits,counts,total,count,volatility};
  });
  const configs=[
-  {title:'RISE',contract:'CALL',kind:'trend',bias:'UP',detail:r=>r.analysis.trend+' trend · RSI '+r.analysis.rsi.toFixed(1)},
-  {title:'FALL',contract:'PUT',kind:'trend',bias:'DOWN',detail:r=>r.analysis.trend+' trend · RSI '+r.analysis.rsi.toFixed(1)},
-  {title:'OVER '+barrier,contract:'DIGITOVER',kind:'digits',measure:r=>r.total?r.count(d=>d>barrier)/r.total*100:-1,detail:r=>r.count(d=>d>barrier)+' of '+r.total+' observed digits above '+barrier},
-  {title:'UNDER '+barrier,contract:'DIGITUNDER',kind:'digits',measure:r=>r.total?r.count(d=>d<barrier)/r.total*100:-1,detail:r=>r.count(d=>d<barrier)+' of '+r.total+' observed digits below '+barrier},
-  {title:'EVEN',contract:'DIGITEVEN',kind:'digits',measure:r=>r.total?r.count(d=>d%2===0)/r.total*100:-1,detail:r=>r.count(d=>d%2===0)+' of '+r.total+' observed digits even'},
-  {title:'ODD',contract:'DIGITODD',kind:'digits',measure:r=>r.total?r.count(d=>d%2===1)/r.total*100:-1,detail:r=>r.count(d=>d%2===1)+' of '+r.total+' observed digits odd'},
-  {title:'MATCHES '+barrier,contract:'DIGITMATCH',kind:'digits',measure:r=>r.total?r.count(d=>d===barrier)/r.total*100:-1,detail:r=>r.count(d=>d===barrier)+' of '+r.total+' observed digits matched '+barrier},
-  {title:'DIFFERS '+barrier,contract:'DIGITDIFF',kind:'digits',measure:r=>r.total?r.count(d=>d!==barrier)/r.total*100:-1,detail:r=>r.count(d=>d!==barrier)+' of '+r.total+' observed digits differed from '+barrier},
-  {title:'ACCUMULATOR',contract:'ACCU',kind:'volatility',measure:r=>Number.isFinite(r.volatility)?r.volatility:-1,detail:r=>'Observed tick-return volatility '+(Number.isFinite(r.volatility)?r.volatility.toFixed(4)+'%':'—')+' · lower recent variation ranks higher'}
+  {title:'RISE',contract:'CALL',kind:'trend',bias:'UP',duration:r=>r.analysis.score>=80?8:r.analysis.score>=68?5:3,durationReason:r=>r.analysis.score>=80?'Stronger trend alignment · 8-tick review horizon':r.analysis.score>=68?'Moderate trend alignment · 5-tick review horizon':'Developing trend · shorter 3-tick review horizon',detail:r=>r.analysis.trend+' trend · RSI '+r.analysis.rsi.toFixed(1)},
+  {title:'FALL',contract:'PUT',kind:'trend',bias:'DOWN',duration:r=>r.analysis.score>=80?8:r.analysis.score>=68?5:3,durationReason:r=>r.analysis.score>=80?'Stronger trend alignment · 8-tick review horizon':r.analysis.score>=68?'Moderate trend alignment · 5-tick review horizon':'Developing trend · shorter 3-tick review horizon',detail:r=>r.analysis.trend+' trend · RSI '+r.analysis.rsi.toFixed(1)},
+  {title:'OVER '+barrier,contract:'DIGITOVER',kind:'digits',duration:()=>1,durationReason:()=> '1-tick expiry suggestion · digit outcomes remain uncertain',measure:r=>r.total?r.count(d=>d>barrier)/r.total*100:-1,detail:r=>r.count(d=>d>barrier)+' of '+r.total+' observed digits above '+barrier},
+  {title:'UNDER '+barrier,contract:'DIGITUNDER',kind:'digits',duration:()=>1,durationReason:()=> '1-tick expiry suggestion · digit outcomes remain uncertain',measure:r=>r.total?r.count(d=>d<barrier)/r.total*100:-1,detail:r=>r.count(d=>d<barrier)+' of '+r.total+' observed digits below '+barrier},
+  {title:'EVEN',contract:'DIGITEVEN',kind:'digits',duration:()=>1,durationReason:()=> '1-tick expiry suggestion · parity is not predictable from recent frequency',measure:r=>r.total?r.count(d=>d%2===0)/r.total*100:-1,detail:r=>r.count(d=>d%2===0)+' of '+r.total+' observed digits even'},
+  {title:'ODD',contract:'DIGITODD',kind:'digits',duration:()=>1,durationReason:()=> '1-tick expiry suggestion · parity is not predictable from recent frequency',measure:r=>r.total?r.count(d=>d%2===1)/r.total*100:-1,detail:r=>r.count(d=>d%2===1)+' of '+r.total+' observed digits odd'},
+  {title:'MATCHES '+barrier,contract:'DIGITMATCH',kind:'digits',duration:()=>1,durationReason:()=> '1-tick expiry suggestion · a match is a single final-digit event',measure:r=>r.total?r.count(d=>d===barrier)/r.total*100:-1,detail:r=>r.count(d=>d===barrier)+' of '+r.total+' observed digits matched '+barrier},
+  {title:'DIFFERS '+barrier,contract:'DIGITDIFF',kind:'digits',duration:()=>1,durationReason:()=> '1-tick expiry suggestion · a differ is a single final-digit event',measure:r=>r.total?r.count(d=>d!==barrier)/r.total*100:-1,detail:r=>r.count(d=>d!==barrier)+' of '+r.total+' observed digits differed from '+barrier},
+  {title:'ACCUMULATOR',contract:'ACCU',kind:'volatility',duration:()=>null,durationReason:()=> 'No fixed tick duration · accumulator positions are managed by growth rate and exit timing',measure:r=>Number.isFinite(r.volatility)?r.volatility:-1,detail:r=>'Observed tick-return volatility '+(Number.isFinite(r.volatility)?r.volatility.toFixed(4)+'%':'—')+' · lower recent variation ranks higher'}
  ];
  host.replaceChildren();
  configs.forEach(config=>{
@@ -934,8 +939,13 @@ function scannerRenderContractFits(rows){
    else if(config.kind==='volatility')value.textContent='Volatility '+best.volatility.toFixed(4)+'%';
    else value.textContent='Observed frequency '+config.measure(best).toFixed(1)+'%';
    card.appendChild(value);
-   const detail=document.createElement('div');detail.className='scanner-fit-detail';detail.textContent=config.kind==='trend'?config.detail(best):config.detail(best);card.appendChild(detail);
-   const action=document.createElement('button');action.type='button';action.className='scanner-fit-action';action.textContent='OPEN THIS MARKET';action.addEventListener('click',()=>scannerOpenContractMarket(best,config.contract,barrier));card.appendChild(action);
+   const detail=document.createElement('div');detail.className='scanner-fit-detail';detail.textContent=config.detail(best);card.appendChild(detail);
+   const suggestedTicks=typeof config.duration==='function'?config.duration(best):null;
+   const duration=document.createElement('div');duration.className='scanner-fit-duration';
+   duration.textContent=suggestedTicks===null?'DURATION: Managed by accumulator exit': 'SUGGESTED DURATION: '+suggestedTicks+' '+(suggestedTicks===1?'TICK':'TICKS');
+   card.appendChild(duration);
+   const durationReason=document.createElement('div');durationReason.className='scanner-fit-detail';durationReason.textContent=config.durationReason?config.durationReason(best):'Duration is a guide, not a prediction.';card.appendChild(durationReason);
+   const action=document.createElement('button');action.type='button';action.className='scanner-fit-action';action.textContent=suggestedTicks===null?'OPEN MARKET':'OPEN MARKET · SET '+suggestedTicks+' TICKS';action.addEventListener('click',()=>scannerOpenContractMarket(best,config.contract,barrier,suggestedTicks));card.appendChild(action);
   }
   host.appendChild(card);
  });
