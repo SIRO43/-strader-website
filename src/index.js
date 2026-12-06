@@ -48,7 +48,7 @@ export default {
       auth.searchParams.set("response_type","code");
       auth.searchParams.set("client_id",APP_ID);
       auth.searchParams.set("redirect_uri",REDIRECT_URI);
-      auth.searchParams.set("scope","trade account_manage application_read");
+      auth.searchParams.set("scope","trade account_manage");
       if (isRegistration) {
         auth.searchParams.set("prompt","registration");
         auth.searchParams.set("t","Z5947N6BZN24");
