@@ -495,7 +495,7 @@ footer{color:#8993a0}
 .bot-tool-btn span{font-size:12px}
 .bot-run-btn{width:auto!important;min-width:86px;background:#32b8ad!important;color:#062b2a!important;margin:0!important}
 .bot-run-status{font-size:12px;color:var(--muted);min-width:125px;text-align:center}
-.bot-builder-grid{display:grid;grid-template-columns:205px minmax(360px,1fr) 310px;gap:12px;min-height:620px}
+.bot-builder-grid{display:grid;grid-template-columns:minmax(520px,1fr) 310px;gap:12px;min-height:620px}
 .bot-blocks-sidebar,.bot-results-panel{background:var(--panel2);border:1px solid var(--line);border-radius:8px;min-width:0}
 .bot-sidebar-head{display:flex;justify-content:space-between;padding:16px 14px;border-bottom:1px solid var(--line);font-size:14px}
 .bot-sidebar-note{padding:12px 14px;font-size:11px;line-height:1.5;color:var(--muted)}
@@ -531,8 +531,8 @@ footer{color:#8993a0}
 .bot-log-heading{font-size:13px;font-weight:700;margin:4px 0 12px}
 .bot-log-empty{font-size:12px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
 .bot-account-notice{margin-top:12px}
-@media(max-width:1100px){.bot-builder-grid{grid-template-columns:175px minmax(300px,1fr)}.bot-results-panel{grid-column:1/-1;min-height:350px}.bot-empty-state{min-height:150px}}
-@media(max-width:700px){.bot-builder-page{padding:10px!important}.bot-builder-toolbar{align-items:flex-start;flex-wrap:wrap}.bot-run-group{width:100%;flex-wrap:wrap}.bot-run-status{flex:1;text-align:right}.bot-builder-grid{grid-template-columns:1fr;min-height:0}.bot-blocks-sidebar{display:none}.bot-results-panel{grid-column:auto;min-height:420px}.bot-parameters,.bot-risk-inputs{grid-template-columns:1fr 1fr}#blocklyWorkspace{height:440px;min-height:380px}.bot-editor-label{flex-direction:column;gap:3px}}
+@media(max-width:1100px){.bot-builder-grid{grid-template-columns:minmax(0,1fr)}.bot-results-panel{grid-column:auto;min-height:350px}.bot-empty-state{min-height:150px}}
+@media(max-width:700px){.bot-builder-page{padding:10px!important}.bot-builder-toolbar{align-items:flex-start;flex-wrap:wrap}.bot-run-group{width:100%;flex-wrap:wrap}.bot-run-status{flex:1;text-align:right}.bot-builder-grid{grid-template-columns:1fr;min-height:0}.bot-results-panel{grid-column:auto;min-height:420px}.bot-parameters,.bot-risk-inputs{grid-template-columns:1fr 1fr}#blocklyWorkspace{height:440px;min-height:380px}.bot-editor-label{flex-direction:column;gap:3px}}
 </style>
 </head>
 <body>
@@ -662,15 +662,8 @@ function straderShowTab(id,button){
   <div class="bot-run-group"><button class="action bot-run-btn" id="botStart" type="button">▶ Run</button><button class="action bot-stop" id="botStop" type="button" disabled>Stop</button><span class="bot-run-status" id="botTopStatus">Bot is not running</span></div>
  </div>
  <div class="bot-builder-grid">
-  <aside class="bot-blocks-sidebar">
-   <div class="bot-sidebar-head"><b>Blocks menu</b><span>⌃</span></div>
-   <div class="bot-sidebar-note">Drag blocks into the workspace and connect them to build your strategy.</div>
-   <div class="bot-sidebar-search">⌕ <span>Use the block categories</span></div>
-   <div class="bot-sidebar-categories"><div>Trade parameters</div><div>Purchase conditions</div><div>Sell conditions (optional)</div><div>Restart trading conditions</div><div>Analysis</div><div>Utility</div></div>
-   <div class="bot-sidebar-tip">Choose blocks from the toolbox inside the workspace.</div>
-  </aside>
   <main class="bot-editor-column">
-   <div class="bot-editor-label">STRATEGY WORKSPACE <span>Drag, connect and configure blocks</span></div>
+   <div class="bot-editor-label">STRATEGY WORKSPACE <span>Choose a category on the left, then drag blocks into the workspace</span></div>
    <div class="bot-parameters">
     <div><label>Market</label><div class="bot-readout" id="botMarketReadout">Selected in Trade tab</div></div>
     <div><label>Contract</label><div class="bot-readout" id="botContractReadout">Selected in Trade tab</div></div>
@@ -1773,12 +1766,14 @@ function initStraderBlockly(){
  try{
   defineStraderBlocklyBlocks();
   const toolbox={kind:'categoryToolbox',contents:[
-   {kind:'category',name:'Strategy',colour:'#a66cff',contents:[{kind:'block',type:'strader_on_tick'},{kind:'block',type:'strader_entry_condition'}]},
-   {kind:'category',name:'Trading',colour:'#39b978',contents:[{kind:'block',type:'strader_buy_action'}]},
-   {kind:'category',name:'Risk management',colour:'#f0a23b',contents:[{kind:'block',type:'strader_risk_settings'}]},
-   {kind:'category',name:'Control',colour:'#38a9dc',contents:[{kind:'block',type:'strader_restart_rule'}]}
+   {kind:'category',name:'Trade parameters',colour:'#1687a7',contents:[{kind:'block',type:'strader_on_tick'},{kind:'block',type:'strader_buy_action'}]},
+   {kind:'category',name:'Purchase conditions',colour:'#a66cff',contents:[{kind:'block',type:'strader_entry_condition'}]},
+   {kind:'category',name:'Sell conditions (optional)',colour:'#d36b78',contents:[{kind:'block',type:'strader_restart_rule'}]},
+   {kind:'category',name:'Restart trading conditions',colour:'#38a9dc',contents:[{kind:'block',type:'strader_restart_rule'},{kind:'block',type:'strader_risk_settings'}]},
+   {kind:'category',name:'Analysis',colour:'#b18b38',contents:[{kind:'block',type:'strader_entry_condition'}]},
+   {kind:'category',name:'Utility',colour:'#39b978',contents:[{kind:'block',type:'strader_risk_settings'},{kind:'block',type:'strader_restart_rule'}]}
   ]};
-  straderBlocklyWorkspace=Blockly.inject(host,{toolbox,theme:Blockly.Themes.Classic,grid:{spacing:20,length:3,colour:'#263c55',snap:true},zoom:{controls:true,wheel:true,startScale:0.9,maxScale:1.5,minScale:0.55,scaleSpeed:1.1},trashcan:true,move:{scrollbars:true,drag:true,wheel:true}});
+  straderBlocklyWorkspace=Blockly.inject(host,{toolbox,toolboxPosition:'start',theme:Blockly.Themes.Classic,grid:{spacing:20,length:3,colour:'#263c55',snap:true},zoom:{controls:true,wheel:true,startScale:0.9,maxScale:1.5,minScale:0.55,scaleSpeed:1.1},trashcan:true,move:{scrollbars:true,drag:true,wheel:true}});
   const defaultXml='<xml xmlns="https://developers.google.com/blockly/xml"><block type="strader_on_tick" x="24" y="24"><statement name="DO"><block type="strader_entry_condition"><field name="RULE">ma</field><next><block type="strader_buy_action"><field name="DIRECTION">TAB</field><field name="STAKE">1</field><next><block type="strader_risk_settings"><field name="LOSS">10</field><field name="PROFIT">0</field><field name="TRADES">5</field><next><block type="strader_restart_rule"><field name="RESTART">continue</field></block></next></block></next></block></next></block></statement></block></xml>';
   const loadDefault=()=>Blockly.Xml.domToWorkspace(Blockly.utils.xml.textToDom(defaultXml),straderBlocklyWorkspace);
   loadDefault();straderBlocklyWorkspace.addChangeListener(()=>updateStraderBlocklySummary());
