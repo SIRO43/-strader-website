@@ -1,0 +1,11 @@
+{
+  "name": "strader-website",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build:bot": "node scripts/build-deriv-bot.mjs"
+  }
+}

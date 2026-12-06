@@ -34,6 +34,18 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Normalize the bot URL. The official STRADER-branded Deriv Bot is served
+    // from public/bot by the static-assets binding below.
+    if (url.pathname === "/bot" && request.method === "GET") {
+      return new Response(null, {
+        status: 308,
+        headers: {
+          "Location": "/bot/" + url.search,
+          "Cache-Control": "no-store"
+        }
+      });
+    }
+
     if (url.pathname === "/api/health") {
       return Response.json({ok:true,service:"STRADER",runtime:"cloudflare-worker",derivOAuth:"configured"}, {headers:{"Cache-Control":"no-store"}});
     }
