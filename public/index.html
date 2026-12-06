@@ -655,7 +655,22 @@ function straderShowTab(id,button){
 </div>
 </div>
 </section>
-<section id="bot" class="content panel strader-bot bot-builder-page">
+<section id="bot" class="content panel strader-bot bot-builder-page official-bot-tab">
+ <style>
+  #bot.official-bot-tab{padding:14px}
+  #bot .official-bot-frame{display:block;width:100%;height:calc(100vh - 230px);min-height:650px;border:1px solid #263b53;border-radius:12px;background:#fff}
+  #bot .official-bot-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
+  #bot .official-bot-heading h2{margin:0;font-size:16px}
+  #bot .official-bot-open{color:#f1c66f;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}
+  #bot .official-bot-open:hover{text-decoration:underline}
+  #bot .legacy-bot-details{margin-top:14px;border:1px solid #263b53;border-radius:10px;background:#0a1422;padding:10px}
+  #bot .legacy-bot-details>summary{cursor:pointer;color:#a9bad0;font-size:12px;font-weight:700}
+  #bot .legacy-bot-details[open]>summary{margin-bottom:12px}
+  @media(max-width:600px){#bot.official-bot-tab{padding:8px}#bot .official-bot-frame{height:calc(100vh - 190px);min-height:560px}#bot .official-bot-heading{align-items:flex-start;flex-direction:column}}
+ </style>
+ <div class="official-bot-heading"><h2>STRADER Auto Trader · Official Deriv Bot</h2><a class="official-bot-open" href="/bot/" target="_blank" rel="noopener">Open Bot in a new tab ↗</a></div>
+ <iframe class="official-bot-frame" src="/bot/" title="Official Deriv Bot workspace" allow="clipboard-read; clipboard-write; fullscreen" allowfullscreen loading="eager"></iframe>
+ <details class="legacy-bot-details"><summary>Open the previous STRADER bot builder (fallback)</summary>
  <div class="bot-topline"><div><h2>STRADER Bot Builder</h2><div class="muted">Create, configure and run automated strategies with live Deriv data.</div></div><span class="bot-chip">VISUAL BOT BUILDER</span></div>
  <div class="bot-builder-toolbar">
   <div class="bot-toolbar-group"><button class="bot-tool-btn" id="botResetWorkspace" type="button" title="Reset strategy blocks">↻ <span>Reset</span></button></div>
@@ -694,6 +709,7 @@ function straderShowTab(id,button){
  <div class="notice bot-account-notice">The bot trades the Demo or Real account selected in the Trade tab. Real-account orders use real funds. Test your strategy on Demo before using Real.</div>
  <div class="bot-hint">Strategy signals are rule-based indicators, not guaranteed predictions. STRADER displays actual Deriv execution and settlement results.</div>
  <div class="bot-live-dot" id="botLiveDot" style="display:none"></div>
+ </details>
 </section>
 <section id="account" class="content panel">
 <h2>Deriv account</h2>
