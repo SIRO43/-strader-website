@@ -984,7 +984,7 @@ document.getElementById('plan').addEventListener('click',async()=>{
   demoTradeSocket.onmessage=(event)=>{
    let message;try{message=JSON.parse(event.data)}catch(e){return}
    if(message.error){finishDemoTrade('Deriv rejected the request: '+message.error.message+'. You can try BUY again.');return;}
-   if(message.req_id===73){
+   if(message.req_id===73||message.msg_type==='proposal'||message.proposal){
     const proposal=message.proposal;
     if(!proposal||!proposal.id||!Number.isFinite(Number(proposal.ask_price))){finishDemoTrade('Deriv did not return a usable current quote. No purchase was sent.');return;}
     demoTradeSocket.send(JSON.stringify({buy:proposal.id,price:Number(proposal.ask_price),req_id:74}));
@@ -1025,7 +1025,7 @@ document.getElementById('plan').addEventListener('click',async()=>{
     }else if(pnlStatus){pnlStatus.textContent='Live Deriv result · updates while this contract is open';}
     return;
    }
-   if(message.req_id===74){
+   if(message.req_id===74||message.msg_type==='buy'||message.buy){
     if(!message.buy||!message.buy.contract_id){finishDemoTrade('Deriv did not confirm the purchase. Check your demo portfolio before trying again.');return;}
     const contractId=message.buy.contract_id;
     // Count a bot trade only after Deriv confirms the purchase.
