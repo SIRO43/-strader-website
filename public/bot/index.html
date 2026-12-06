@@ -39,19 +39,34 @@
     <script defer src="/bot/static/js/lib-react.a6c09a4b.js"></script><script defer src="/bot/static/js/lib-router.5d8807e1.js"></script><script defer src="/bot/static/js/3.f88a3661.js"></script><script defer src="/bot/static/js/index.74b1b500.js"></script><link href="/bot/static/css/3.94640a0a.css" rel="stylesheet"><link href="/bot/static/css/index.f58ab879.css" rel="stylesheet"><script>
 window.__STRADER_AUTH_READY = (async function () {
   try {
-    const response = await fetch('/api/bot/session', {
-      credentials: 'same-origin',
-      cache: 'no-store'
-    });
+    const response = await fetch('/api/bot/session', { credentials: 'same-origin', cache: 'no-store' });
     if (!response.ok) return false;
     const session = await response.json();
     if (!session.access_token) return false;
+
+    const accountsResponse = await fetch('https://api.derivws.com/trading/v1/options/accounts', {
+      headers: { Authorization: 'Bearer ' + session.access_token },
+      cache: 'no-store'
+    });
+    if (!accountsResponse.ok) return false;
+    const accountsPayload = await accountsResponse.json();
+    const accounts = Array.isArray(accountsPayload.data) ? accountsPayload.data : [];
+    if (!accounts.length) return false;
+
+    const activeAccount = accounts.find(account => account.status === 'active') || accounts[0];
+    if (!activeAccount.account_id) return false;
+
     sessionStorage.setItem('auth_info', JSON.stringify({
       access_token: session.access_token,
       token_type: 'bearer',
       expires_at: session.expires_at,
       scope: 'trade account_manage application_read'
     }));
+    sessionStorage.setItem('deriv_accounts', JSON.stringify(accounts));
+    localStorage.setItem('active_loginid', activeAccount.account_id);
+    localStorage.setItem('account_type',
+      activeAccount.account_id.startsWith('VRT') || activeAccount.account_id.startsWith('VRTC') ? 'demo' : 'real'
+    );
     return true;
   } catch (error) {
     console.warn('STRADER session reuse unavailable; standard Bot login remains available.');
