@@ -774,6 +774,8 @@ function setDashboardAccount(type){
 }
 
 let accountDataSocket=null;
+let derivAccounts=[];
+let selectedBalanceAccount='demo';
 function requestAccountRefresh(){
  if(accountDataSocket&&accountDataSocket.readyState===WebSocket.OPEN){
   accountDataSocket.send(JSON.stringify({balance:1,req_id:3}));
@@ -782,8 +784,6 @@ function requestAccountRefresh(){
   loadDerivAccount();
  }
 }
-let derivAccounts=[];
-let selectedBalanceAccount='demo';
 function connectBalanceAccount(account){
  const statusNote=document.getElementById('connectionNote');
  const balance=document.getElementById('balanceMetric');
