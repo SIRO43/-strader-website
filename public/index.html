@@ -990,10 +990,12 @@ document.getElementById('plan').addEventListener('click',async()=>{
     demoTradeSocket.send(JSON.stringify({buy:proposal.id,price:Number(proposal.ask_price),req_id:74}));
     return;
    }
-   if(message.msg_type==='proposal_open_contract'&&message.proposal_open_contract){
+   if(message.proposal_open_contract){
     const contract=message.proposal_open_contract;
     if(activeDemoContractId&&String(contract.contract_id)!==String(activeDemoContractId))return;
-    const profit=Number(contract.profit);
+    const reportedProfit=contract.profit;
+    const calculatedProfit=Number(contract.bid_price)-Number(contract.buy_price);
+    const profit=Number.isFinite(Number(reportedProfit))?Number(reportedProfit):(Number.isFinite(calculatedProfit)?calculatedProfit:NaN);
     const currency=contract.currency||'USD';
     const livePnl=document.getElementById('tradeLivePnl');
     const pnlStatus=document.getElementById('tradePnlStatus');
