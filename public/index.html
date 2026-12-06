@@ -734,7 +734,7 @@ function drawPriceChart(){
  for(let level=axisMin;level<=axisMax+step*.001;level+=step){
   const y=yy(level);if(y<top-1||y>top+ph+1)continue;
   ctx.strokeStyle='#1d3045';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(left+pw,y);ctx.stroke();
-  ctx.fillStyle='#9aacc0';ctx.fillText(formatMarketQuote(level,digitPipSize),w-7,y);
+  ctx.fillStyle='#8b929b';ctx.fillText(formatMarketQuote(level,digitPipSize),w-7,y);
  }
  for(let i=0;i<5;i++){
   const x=left+i/4*pw;ctx.strokeStyle='#15283b';ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,top+ph);ctx.stroke();
@@ -766,11 +766,11 @@ function drawPriceChart(){
   const idx=Math.max(0,Math.min(count-1,Math.round((chartPointer.x-left)/pw*(count-1)))),point=visible[idx],cy=yy(point.value);
   ctx.strokeStyle='#b9c9d9aa';ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(chartPointer.x,top);ctx.lineTo(chartPointer.x,top+ph);ctx.moveTo(left,chartPointer.y);ctx.lineTo(left+pw,chartPointer.y);ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle='#dce8f4';ctx.beginPath();ctx.arc(xx(idx),cy,4,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#15283b';ctx.fillRect(left+4,top+4,130,31);ctx.fillStyle='#eaf3fb';ctx.textAlign='left';ctx.font='10px Arial';ctx.fillText(formatMarketQuote(point.value,digitPipSize),left+10,top+16);ctx.fillStyle='#a9bdd1';ctx.fillText(chartTimeLabel(point.time),left+10,top+29);
+  const crossPrice=formatMarketQuote(point.value,digitPipSize),crossTime=chartTimeLabel(point.time),tipW=Math.max(116,ctx.measureText(crossPrice).width+20),tipX=Math.max(left+4,Math.min(left+pw-tipW-4,chartPointer.x+14)),tipY=Math.max(top+4,Math.min(top+ph-38,chartPointer.y-42));ctx.fillStyle='#f7f9fc';ctx.fillRect(tipX,tipY,tipW,36);ctx.strokeStyle='#d7dee7';ctx.strokeRect(tipX,tipY,tipW,36);ctx.fillStyle='#1b2735';ctx.textAlign='left';ctx.font='bold 11px Arial';ctx.fillText(crossPrice,tipX+8,tipY+14);ctx.fillStyle='#6f7e8f';ctx.font='9px Arial';ctx.fillText(new Date(Number(point.time)*1000).toLocaleString([], {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}),tipX+8,tipY+28);ctx.fillStyle='#172333';ctx.fillRect(w-right+5,Math.max(top,Math.min(top+ph-18,chartPointer.y-9)),right-10,18);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 10px Arial';ctx.fillText(formatMarketQuote((hi-(chartPointer.y-top)/ph*(hi-lo)),digitPipSize),w-right/2,Math.max(top+9,Math.min(top+ph-9,chartPointer.y)));
  }
  ctx.restore();
- const liveLabel=formatMarketQuote(last.value,digitPipSize),labelW=Math.max(78,ctx.measureText(liveLabel).width+14),labelH=19,liveY=Math.max(top,Math.min(top+ph-labelH,lastY-labelH/2));
- ctx.fillStyle='#00a86b';ctx.fillRect(w-labelW,liveY,labelW,labelH);ctx.fillStyle='#fff';ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(liveLabel,w-labelW/2,liveY+labelH/2);
+ const liveLabel=formatMarketQuote(last.value,digitPipSize),labelW=Math.max(82,ctx.measureText(liveLabel).width+16),labelH=21,liveY=Math.max(top,Math.min(top+ph-labelH,lastY-labelH/2));
+ ctx.fillStyle='#080b10';ctx.fillRect(w-labelW,liveY,labelW,labelH);ctx.fillStyle='#fff';ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(liveLabel,w-labelW/2,liveY+labelH/2);
  const range=document.getElementById('priceChartRange');if(range)range.textContent=formatMarketQuote(lo+padding,digitPipSize)+' – '+formatMarketQuote(hi-padding,digitPipSize);
 }
 let priceChartFramePending=false;
