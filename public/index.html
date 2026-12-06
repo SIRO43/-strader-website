@@ -703,7 +703,7 @@ let chartVisibleTicks=120;
 let chartPointer=null;
 let chartDragStart=null;
 function formatMarketQuote(value,precision){const n=Number(value);const raw=Number(precision);const digits=Number.isFinite(raw)?Math.max(0,Math.min(10,Math.trunc(raw))):2;return Number.isFinite(n)?n.toFixed(digits):'—';}
-function derivDisplayPrice(displayValue,numericValue,precision){if(displayValue!==null&&displayValue!==undefined&&String(displayValue).trim()!==''&&Number.isFinite(Number(displayValue)))return String(displayValue).trim();return formatMarketQuote(numericValue,precision);}
+function derivDisplayPrice(displayValue,numericValue,precision){if(displayValue!==null&&displayValue!==undefined&&String(displayValue).trim()!==''&&Number.isFinite(Number(displayValue)))return String(displayValue).trim();if(numericValue===null||numericValue===undefined||numericValue==='')return '—';return formatMarketQuote(numericValue,precision);}
 function chartTimeLabel(value){
  const date=new Date(Number(value||0)*1000);
  if(!Number.isFinite(date.getTime()))return '';
@@ -1211,8 +1211,8 @@ document.getElementById('plan').addEventListener('click',async()=>{
       const spotRaw=contract.exit_tick??contract.current_spot??contract.current_spot_display_value;
       const finalIsProfit=profit>0;
       const finalAmount=finalIsProfit?profit:Number(demoTradeDetails?.stake||contract.buy_price||0);
-      const entryPrice=Number(entryRaw),exitPrice=Number(spotRaw),tradePrecision=digitPipSize;
-       chartTradePnl={value:finalIsProfit?finalAmount:-finalAmount,currency,entryPrice:Number.isFinite(entryPrice)?entryPrice:null,currentSpot:Number.isFinite(exitPrice)?exitPrice:priceSamples.length?priceSamples[priceSamples.length-1].value:null,entryDisplay:derivDisplayPrice(contract.entry_tick_display_value??contract.entry_spot_display_value,entryRaw,tradePrecision),exitDisplay:derivDisplayPrice(contract.exit_tick_display_value??contract.current_spot_display_value,spotRaw,tradePrecision),precision:tradePrecision};
+      const entryPrice=Number(entryRaw),exitPrice=Number(spotRaw),tradePrecision=digitPipSize,hasEntry=entryRaw!==null&&entryRaw!==undefined&&entryRaw!==''&&Number.isFinite(entryPrice),hasExit=spotRaw!==null&&spotRaw!==undefined&&spotRaw!==''&&Number.isFinite(exitPrice);
+       chartTradePnl={value:finalIsProfit?finalAmount:-finalAmount,currency,entryPrice:hasEntry?entryPrice:null,currentSpot:hasExit?exitPrice:priceSamples.length?priceSamples[priceSamples.length-1].value:null,entryDisplay:derivDisplayPrice(contract.entry_tick_display_value??contract.entry_spot_display_value,entryRaw,tradePrecision),exitDisplay:derivDisplayPrice(contract.exit_tick_display_value??contract.current_spot_display_value,spotRaw,tradePrecision),precision:tradePrecision};
       if(chartTradePnlTimer)clearTimeout(chartTradePnlTimer);
       drawPriceChart();
       chartTradePnlTimer=setTimeout(()=>{chartTradePnl=null;chartTradePnlTimer=null;drawPriceChart();},3000);
