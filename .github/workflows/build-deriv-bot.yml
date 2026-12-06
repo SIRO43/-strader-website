@@ -3,11 +3,16 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build-bot:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          persist-credentials: true
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -15,3 +20,12 @@ jobs:
         run: npm run build:bot
       - name: Verify staged app
         run: test -s public/bot/index.html
+      - name: Commit compiled bot assets to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/bot
+          if ! git diff --cached --quiet; then
+            git commit -m "Build STRADER official Deriv Bot assets"
+            git push
+          fi
