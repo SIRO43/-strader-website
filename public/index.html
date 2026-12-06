@@ -337,6 +337,61 @@ footer{color:#8993a0}
  .tab{padding:9px 10px}
 }
 
+
+/* Mobile trading ergonomics: controls first, readable chart, thumb-friendly actions */
+@media(max-width:700px){
+  html{scroll-padding-top:62px}
+  body{padding-bottom:env(safe-area-inset-bottom)}
+  header{position:sticky;top:0;z-index:50;height:52px;box-shadow:0 2px 8px #17202b12}
+  main{padding:10px 8px calc(24px + env(safe-area-inset-bottom))}
+  .welcome{margin:2px 2px 8px}
+  .welcome h1{font-size:20px}
+  .account-switch{position:sticky;top:52px;z-index:30;background:#fff;box-shadow:0 2px 8px #17202b0c;margin:8px 0}
+  .account-choice{min-height:42px;font-size:13px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .grid>.panel{min-height:76px;padding:10px}
+  .grid>.panel:last-child{grid-column:1/-1;min-height:60px}
+  .grid .metric{font-size:clamp(17px,5vw,22px)}
+  .tabs{position:sticky;top:102px;z-index:25;background:#f1f3f5;box-shadow:0 2px 7px #17202b0c;overflow-x:auto;scroll-snap-type:x proximity}
+  .tab{min-height:44px;padding:11px 14px;scroll-snap-align:start}
+  .content.panel{padding:12px 10px;margin-bottom:10px}
+  #manual.content.active{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:9px}
+  #manual>h2{grid-column:1;grid-row:1;font-size:17px;margin:0 0 1px}
+  #manual>.row{grid-column:1;grid-row:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;background:#f8fafc;border:1px solid #e1e5ea;border-radius:10px}
+  #manual>.row>div{min-width:0}
+  #manual>.row label{display:block;margin:2px 0 5px;font-size:11px;line-height:1.25}
+  #manual input,#manual select{width:100%;min-width:0;height:46px;min-height:46px;padding:10px 9px;font-size:16px;border-radius:8px}
+  #manual>#plan{grid-column:1;grid-row:3;position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:35;width:100%;min-height:56px;margin:0;padding:14px;font-size:17px;font-weight:800;letter-spacing:.08em;border-radius:10px;box-shadow:0 5px 18px #17202b25}
+  #manual>#realRiskNotice{grid-column:1;grid-row:4;margin:0;font-size:11px}
+  #manual>#planresult{grid-column:1;grid-row:5;margin:0;font-size:12px}
+  #manual>.panel[style*="margin-top"]{grid-column:1;grid-row:6;margin:0!important;padding:11px;background:#f8fafc!important;border:1px solid #e1e5ea}
+  #manual>.panel[style*="margin-top"] .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #manual>.panel[style*="margin-top"] .metric{font-size:20px;overflow-wrap:anywhere}
+  #manual>.price-chart{grid-column:1;grid-row:7;padding:10px 8px}
+  #manual>.price-chart canvas{height:220px}
+  #manual>.digit-panel{grid-column:1;grid-row:8;padding:10px 8px}
+  .digit-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .digit-cell{padding:7px 3px}
+  .digit-number{font-size:17px}
+  .digit-percent{font-size:11px}
+  .market-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none}
+  .market{min-height:64px;padding:10px}
+  button,.action,.tab,.account-choice{touch-action:manipulation}
+}
+@media(max-width:380px){
+  #manual>.row{gap:6px;padding:8px}
+  #manual input,#manual select{padding:9px 7px;font-size:15px}
+  #manual>.price-chart canvas{height:190px}
+  .digit-cell{padding:6px 1px}
+  .digit-number{font-size:15px}
+  .tab{padding:10px 11px}
+}
+@media(orientation:landscape) and (max-height:500px) and (max-width:900px){
+  header{position:relative}
+  #manual>#plan{position:static}
+  #manual>.price-chart canvas{height:150px}
+}
+
 </style>
 </head>
 <body>
