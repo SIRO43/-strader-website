@@ -951,7 +951,7 @@ function scannerRenderContractFits(rows){
    else value.textContent='Observed frequency '+config.measure(best).toFixed(1)+'%';
    card.appendChild(value);
    const detail=document.createElement('div');detail.className='scanner-fit-detail';detail.textContent=config.detail(best);card.appendChild(detail);
-   if(config.kind==='digits'&&config.predicate){const sig=best.digitSignal(config.predicate,config.baseline);const trend=document.createElement('div');trend.className='scanner-fit-detail';trend.textContent='LAST 40: '+(sig.recentRate*100).toFixed(1)+'% · LAST '+best.total+': '+(sig.fullRate*100).toFixed(1)+'% · FAIR BASELINE: '+(config.baseline*100).toFixed(1)+'%';card.appendChild(trend);}
+   if(config.kind==='digits'&&config.predicate){const sig=best.digitSignal(config.predicate);const trend=document.createElement('div');trend.className='scanner-fit-detail';trend.textContent='LOSING DIGITS · LAST 40: '+(sig.recentLossRate*100).toFixed(1)+'% · LAST 120: '+(sig.fullLossRate*100).toFixed(1)+'% · REQUIRED: BELOW 10% IN BOTH';card.appendChild(trend);}
    const suggestedTicks=typeof config.duration==='function'?config.duration(best):null;
    const duration=document.createElement('div');duration.className='scanner-fit-duration';
    duration.textContent=suggestedTicks===null?'DURATION: Managed by accumulator exit': 'SUGGESTED DURATION: '+suggestedTicks+' '+(suggestedTicks===1?'TICK':'TICKS');
