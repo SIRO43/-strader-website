@@ -1153,8 +1153,12 @@ document.getElementById('plan').addEventListener('click',async()=>{
     const contract=message.proposal_open_contract;
     if(activeDemoContractId&&String(contract.contract_id)!==String(activeDemoContractId))return;
     const reportedProfit=contract.profit;
-    const calculatedProfit=Number(contract.bid_price)-Number(contract.buy_price);
-    const profit=Number.isFinite(Number(reportedProfit))?Number(reportedProfit):(Number.isFinite(calculatedProfit)?calculatedProfit:NaN);
+    const reportedProfitNumber=Number(reportedProfit);
+    const bidPrice=Number(contract.bid_price);
+    const buyPrice=Number(contract.buy_price);
+    const calculatedProfit=bidPrice-buyPrice;
+    const hasReportedProfit=reportedProfit!==null&&reportedProfit!==undefined&&reportedProfit!=='';
+    const profit=hasReportedProfit&&Number.isFinite(reportedProfitNumber)?reportedProfitNumber:(Number.isFinite(bidPrice)&&Number.isFinite(buyPrice)?calculatedProfit:NaN);
     const currency=contract.currency||'USD';
     const livePnl=document.getElementById('tradeLivePnl');
     const pnlStatus=document.getElementById('tradePnlStatus');
