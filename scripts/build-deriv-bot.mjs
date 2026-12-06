@@ -87,13 +87,13 @@ try {
   const sessionBootstrap = "<script>\nwindow.__STRADER_AUTH_READY = (async function () {\n  try {\n    const response = await fetch('/api/bot/session', { credentials: 'same-origin', cache: 'no-store' });\n    if (!response.ok) return false;\n    const session = await response.json();\n    if (!session.access_token) return false;\n\n    const accountsResponse = await fetch('https://api.derivws.com/trading/v1/options/accounts', {\n      headers: { Authorization: 'Bearer ' + session.access_token },\n      cache: 'no-store'\n    });\n    if (!accountsResponse.ok) return false;\n    const accountsPayload = await accountsResponse.json();\n    const accounts = Array.isArray(accountsPayload.data) ? accountsPayload.data : [];\n    if (!accounts.length) return false;\n\n    const activeAccount = accounts.find(account => account.status === 'active') || accounts[0];\n    if (!activeAccount.account_id) return false;\n\n    sessionStorage.setItem('auth_info', JSON.stringify({\n      access_token: session.access_token,\n      token_type: 'bearer',\n      expires_at: session.expires_at,\n      scope: 'trade account_manage application_read'\n    }));\n    sessionStorage.setItem('deriv_accounts', JSON.stringify(accounts));\n    localStorage.setItem('active_loginid', activeAccount.account_id);\n    localStorage.setItem('account_type',\n      activeAccount.account_id.startsWith('VRT') || activeAccount.account_id.startsWith('VRTC') ? 'demo' : 'real'\n    );\n    return true;\n  } catch (error) {\n    console.warn('STRADER session reuse unavailable; standard Bot login remains available.');\n    return false;\n  }\n})();\n</script>";
   let builtHtml = await fs.readFile(builtIndex, 'utf8');
   if (!builtHtml.includes('window.__STRADER_AUTH_READY')) {
-    builtHtml = builtHtml.replace('</head>', sessionBootstrap + '\\n</head>');
+    builtHtml = builtHtml.replace('</head>', sessionBootstrap + '\n</head>');
   }
   await fs.writeFile(builtIndex, builtHtml);
 
   const jsDirectory = path.join(temp, 'dist', 'static', 'js');
   const jsFiles = await fs.readdir(jsDirectory);
-  const appBundle = jsFiles.find(file => /^index\\..+\\.js$/.test(file));
+  const appBundle = jsFiles.find(file => /^index\..+\.js$/.test(file));
   if (!appBundle) throw new Error('Could not locate the official Bot app bundle.');
   const bundlePath = path.join(jsDirectory, appBundle);
   let bundle = await fs.readFile(bundlePath, 'utf8');
