@@ -720,7 +720,7 @@ function drawPriceChart(){
  const step=(fraction<=1?1:fraction<=2?2:fraction<=5?5:10)*power;
  const axisMin=Math.floor(lo/step)*step,axisMax=Math.ceil(hi/step)*step;
  lo=axisMin;hi=axisMax;
- const axisQuote=value=>Number(value).toFixed(2);
+ const axisQuote=value=>formatMarketQuote(value,digitPipSize);
  const yy=v=>top+(hi-v)/(hi-lo)*ph;
  ctx.strokeStyle='#24384e';ctx.fillStyle='#aebdce';ctx.lineWidth=1;ctx.font='10px Arial';ctx.textAlign='right';
  const divisions=Math.max(1,Math.round((axisMax-axisMin)/step));
@@ -735,7 +735,7 @@ function drawPriceChart(){
  const last=priceSamples[count-1].value,ly=yy(last);
  ctx.fillStyle='#00d084';ctx.beginPath();ctx.arc(left+pw,ly,3.5,0,Math.PI*2);ctx.fill();
  // Highlight the exact latest Deriv quote on the right-hand numeric scale.
- const liveLabel=Number(last).toFixed(2),labelW=Math.max(72,ctx.measureText(liveLabel).width+12),labelH=18;
+ const liveLabel=formatMarketQuote(last,digitPipSize),labelW=Math.max(72,ctx.measureText(liveLabel).width+12),labelH=18;
  const liveY=Math.max(top,Math.min(top+ph-labelH,ly-labelH/2));
  ctx.fillStyle='#00a86b';ctx.fillRect(w-labelW,liveY,labelW,labelH);
  ctx.fillStyle='#ffffff';ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.fillText(liveLabel,w-labelW/2,liveY+12);
@@ -759,7 +759,7 @@ function drawPriceChart(){
   ctx.strokeStyle=tone;ctx.lineWidth=1.5;ctx.strokeRect(bx,by,bw,bh);
   ctx.fillStyle=tone;ctx.textAlign='center';ctx.fillText(label,bx+bw/2,by+16);
  }
- const range=document.getElementById('priceChartRange');if(range)range.textContent=Number(lo).toFixed(2)+' – '+Number(hi).toFixed(2);
+ const range=document.getElementById('priceChartRange');if(range)range.textContent=formatMarketQuote(lo,digitPipSize)+' – '+formatMarketQuote(hi,digitPipSize);
 }
 let priceChartFramePending=false;
 function schedulePriceChartDraw(){
