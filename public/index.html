@@ -672,8 +672,9 @@ function connectDigitStats(){
   digitReconnectDelay=1000;
   lastDigitTickAt=Date.now();
   if(status)status.textContent='Connected to Deriv · loading the latest 1,000 ticks…';
-  // Ask Deriv for history and attach the live subscription to the same request.
-  socket.send(JSON.stringify({ticks_history:symbol,count:1000,end:'latest',style:'ticks',subscribe:1,req_id:601}));
+  // Request history and the live stream separately for compatibility with Deriv's public market-data WebSocket.
+  socket.send(JSON.stringify({ticks_history:symbol,count:1000,end:'latest',style:'ticks',req_id:601}));
+  socket.send(JSON.stringify({ticks:symbol,subscribe:1,req_id:602}));
   digitPingTimer=setInterval(()=>{
    if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({ping:1}));
   },20000);
