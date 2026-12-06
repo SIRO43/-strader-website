@@ -25,9 +25,13 @@ input,select{width:100%;padding:12px;border-radius:8px;border:1px solid var(--li
 .action{margin-top:16px;padding:12px 16px;border:0;border-radius:8px;background:var(--green);color:#06150f;font-weight:bold;cursor:pointer}
 .action.buy-green{background:#00d084;color:#06150f}.action.buy-red{background:#e34b5b;color:#fff}.action:disabled{opacity:.65;cursor:wait}
 .notice{margin-top:14px;padding:13px;border-radius:9px;background:#17283b;color:#c5d4e5;font-size:13px;line-height:1.5}
-.market-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:180px;overflow-y:auto;padding:2px 4px 2px 0}
-.market{min-width:0;display:flex;flex-direction:column;gap:3px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font-size:12px;overflow-wrap:anywhere}
-.market span:last-child{font-size:10px}
+.market-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-height:none;overflow:visible;padding:4px 0}
+.market{min-width:0;display:flex;flex-direction:row;align-items:center;gap:12px;padding:16px;border:1px solid #263b52;border-radius:13px;background:linear-gradient(145deg,#14263b,#0d1b2c);font-size:13px;overflow:hidden;cursor:pointer;transition:border-color .15s,transform .15s}
+.market:hover{border-color:#00d084;transform:translateY(-1px)}
+.market-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:#173b37;color:#00d084;font-size:17px;font-weight:800}
+.market-info{min-width:0;flex:1;display:flex;flex-direction:column;gap:5px}.market-name{font-size:13px;font-weight:700;color:#f5f8fc;line-height:1.3}.market-symbol{font-size:11px;color:#91a6bc}.market-open{font-size:11px;color:#00d084;font-weight:700;white-space:nowrap}
+.market-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.market-heading h2{margin:0}.market-subtitle{color:#9fb0c5;font-size:12px;margin-top:5px}
+@media(max-width:720px){.market-list{grid-template-columns:1fr;gap:8px}.market{padding:13px}.market-icon{width:38px;height:38px;flex-basis:38px}}
 .price-chart{margin-top:6px;padding:7px;background:#091626;border:1px solid var(--line);border-radius:8px}.price-chart-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.price-current{font-size:14px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums}.price-chart canvas{display:block;width:100%;height:170px}.price-chart-foot{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin-top:3px}@media(max-width:720px){.price-chart canvas{height:155px}}
 .digit-panel{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}.digit-panel h2{font-size:15px;margin:0 0 3px}.digit-panel .muted{font-size:10px;margin:2px 0 5px}.digit-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.digit-cell{background:#f4f5f7;border:1px solid #dfe3e8;border-radius:7px;padding:5px 3px;text-align:center;color:#20252b}.digit-number{font-size:16px;font-weight:800;background:#fff;border-radius:6px;padding:3px 0;color:#20252b}.digit-percent{font-size:11px;color:#858b93;margin:3px 0}.digit-cell.hot .digit-percent{color:#159b67}.digit-cell.cold .digit-percent{color:#df4b55}.digit-track{height:5px;background:#dce1e6;border-radius:5px;overflow:hidden}.digit-fill{height:100%;background:#159b67;width:0;border-radius:5px}.digit-cell.cold .digit-fill{background:#df4b55}.digit-cell.hot .digit-number{background:#fff;color:#159b67}.digit-cell.cold .digit-number{background:#fff;color:#df4b55}.digit-meta{margin-top:5px;color:var(--muted);font-size:10px}@media(max-width:720px){.market-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:150px}.digit-grid{gap:6px}}
 @media(max-width:420px){.digit-grid{gap:5px}.digit-cell{padding:7px 3px}.digit-number{font-size:17px}}
@@ -360,16 +364,15 @@ function straderShowTab(id,button){
 }
 </script>
 <section id="markets" class="content active panel">
-<h2>Market watch</h2>
+<div class="market-heading"><div><h2>Markets</h2><div class="market-subtitle">Choose a market to open its trading workspace.</div></div><span class="muted">DERIV MARKETS</span></div>
 <div class="market-list" id="marketList">
-<div class="market"><span>Volatility 10 Index</span><span class="muted">R_10</span></div>
-<div class="market"><span>Volatility 25 Index</span><span class="muted">R_25</span></div>
-<div class="market"><span>Volatility 50 Index</span><span class="muted">R_50</span></div>
-<div class="market"><span>Volatility 75 Index</span><span class="muted">R_75</span></div>
-<div class="market"><span>Volatility 100 Index</span><span class="muted">R_100</span></div>
+<div class="market"><span class="market-icon">V</span><span class="market-info"><span class="market-name">Volatility 10 Index</span><span class="market-symbol">R_10</span></span><span class="market-open">TRADE ›</span></div>
+<div class="market"><span class="market-icon">V</span><span class="market-info"><span class="market-name">Volatility 25 Index</span><span class="market-symbol">R_25</span></span><span class="market-open">TRADE ›</span></div>
+<div class="market"><span class="market-icon">V</span><span class="market-info"><span class="market-name">Volatility 50 Index</span><span class="market-symbol">R_50</span></span><span class="market-open">TRADE ›</span></div>
+<div class="market"><span class="market-icon">V</span><span class="market-info"><span class="market-name">Volatility 75 Index</span><span class="market-symbol">R_75</span></span><span class="market-open">TRADE ›</span></div>
+<div class="market"><span class="market-icon">V</span><span class="market-info"><span class="market-name">Volatility 100 Index</span><span class="market-symbol">R_100</span></span><span class="market-open">TRADE ›</span></div>
 </div>
-<div class="notice" id="marketNotice">Market prices will appear here after the Deriv API connection is implemented.</div>
-
+<div class="market-subtitle" id="marketNotice">Loading available Deriv markets…</div>
 </section>
 <section id="manual" class="content panel">
 <h2>Place a trade</h2>
@@ -502,13 +505,22 @@ function renderVolatilityMarkets(markets, sourceLabel){
  marketList.replaceChildren();
  const notice=document.getElementById('marketNotice');
  markets.forEach(market=>{
-  const row=document.createElement('div');row.className='market';
-  const name=document.createElement('span');name.textContent=market.name;
-  const symbol=document.createElement('span');symbol.className='muted';symbol.textContent=market.symbol;
-  row.append(name,symbol);
+  const row=document.createElement('button');row.type='button';row.className='market';row.setAttribute('aria-label','Trade '+market.name);
+  const icon=document.createElement('span');icon.className='market-icon';icon.textContent='V';
+  const info=document.createElement('span');info.className='market-info';
+  const name=document.createElement('span');name.className='market-name';name.textContent=market.name;
+  const symbol=document.createElement('span');symbol.className='market-symbol';symbol.textContent=market.symbol;
+  const action=document.createElement('span');action.className='market-open';action.textContent='TRADE ›';
+  info.append(name,symbol);row.append(icon,info,action);
+  row.addEventListener('click',()=>{
+   select.value=market.symbol;
+   select.dispatchEvent(new Event('change',{bubbles:true}));
+   const tradeTab=document.querySelector('.tabs .tab[data-tab="manual"]');
+   straderShowTab('manual',tradeTab);
+  });
   marketList.appendChild(row);
  });
- if(notice)notice.textContent='Showing '+markets.length+' Volatility markets · '+sourceLabel+'. Choose a market in Trade to request a trade quote.';
+ if(notice)notice.textContent=markets.length+' markets available · '+sourceLabel;
 }
 function loadVolatilityMarkets(){
  renderVolatilityMarkets(volatilityFallback,'built-in list while live discovery loads');
