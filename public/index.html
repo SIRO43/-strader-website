@@ -537,6 +537,7 @@ function straderShowTab(id,button){
   <div><span class="muted">Top setup</span><strong id="scannerTopSignal">Waiting</strong></div>
  </div>
  <div class="scanner-note">Signals use live ticks, EMA trend, RSI and short-term momentum. A WAIT result means the indicators do not agree. Scores are technical setup scores, not win probabilities or guaranteed outcomes.</div>
+ <div id="scannerBestSetup" class="scanner-best" aria-live="polite"><div class="scanner-best-kicker">STRADER TOP LIVE SETUP</div><div class="scanner-best-empty">Waiting for a clear, live technical setup…</div></div>
  <div id="scannerResults" class="scanner-results"><div class="scanner-empty">Waiting for live Deriv market data…</div></div>
  <div class="muted scanner-foot">Scanner is analysis-only. It will not place trades automatically.</div>
 </section>
@@ -550,6 +551,7 @@ function straderShowTab(id,button){
 .scanner-summary span{display:block;font-size:11px}
 .scanner-summary strong{display:block;font-size:19px;margin-top:5px}
 .scanner-note{font-size:12px;line-height:1.5;color:#aebbd0;background:rgba(255,255,255,.035);padding:11px 12px;border-radius:10px;margin-bottom:12px}
+.scanner-best{margin:0 0 12px;padding:15px;border:1px solid #28634f;border-radius:13px;background:linear-gradient(120deg,#10352d,#102237 75%);box-shadow:inset 3px 0 #00d084}.scanner-best-kicker{font-size:10px;font-weight:850;letter-spacing:.14em;color:#75e4b9;margin-bottom:8px}.scanner-best-empty{font-size:13px;color:#b5c6d8}.scanner-best-main{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.scanner-best-name{font-size:17px;font-weight:800}.scanner-best-symbol{font-size:11px;color:#a9bfd0;margin-top:3px}.scanner-best-bias{font-size:12px;font-weight:900;letter-spacing:.08em}.scanner-best-bias.up{color:#49e0a9}.scanner-best-bias.down{color:#ff858d}.scanner-best-stats{display:flex;gap:15px;flex-wrap:wrap;margin-top:12px}.scanner-best-stats span{font-size:10px;color:#a9bfd0}.scanner-best-stats strong{display:block;color:#f5f8fc;font-size:13px;margin-top:3px}.scanner-best-action{border:1px solid #3e9a79;background:#00d084;color:#062016;border-radius:8px;padding:9px 12px;font-size:11px;font-weight:850;cursor:pointer}.scanner-best-action:disabled{opacity:.5;cursor:not-allowed}
 .scanner-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .scanner-card{min-width:0;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);border-radius:12px;padding:12px}
 .scanner-card-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
@@ -565,7 +567,7 @@ function straderShowTab(id,button){
 .scanner-open{border:1px solid rgba(255,255,255,.16);background:transparent;color:inherit;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:700;cursor:pointer}
 .scanner-empty{grid-column:1/-1;padding:22px;text-align:center;color:#9eacc0;border:1px dashed rgba(255,255,255,.15);border-radius:12px}
 .scanner-foot{font-size:11px;margin-top:12px}
-@media(max-width:640px){.scanner-results{grid-template-columns:1fr}.scanner-summary{gap:6px}.scanner-summary>div{padding:9px}.scanner-summary strong{font-size:16px}}
+@media(max-width:640px){.scanner-results{grid-template-columns:1fr}.scanner-summary{gap:6px}.scanner-summary>div{padding:9px}.scanner-summary strong{font-size:16px}.scanner-best{padding:12px}.scanner-best-main{align-items:flex-start}.scanner-best-action{width:100%;min-height:40px}.scanner-best-stats{gap:10px}}
 </style>
 
 <section id="manual" class="content panel">
@@ -879,8 +881,31 @@ function scannerRender(){
   const item=scannerStates.get(market.symbol)||{...market,prices:[],lastSeen:0};
   return {item,analysis:scannerAnalyse(item)};
  }).sort((a,b)=>b.analysis.score-a.analysis.score);
- const top=rows.find(row=>row.analysis.bias!=='WAIT'&&row.analysis.ready);
+ const top=rows.find(row=>row.analysis.bias!=='WAIT'&&row.analysis.ready&&row.item.lastSeen&&Date.now()-row.item.lastSeen<30000);
  const topLabel=document.getElementById('scannerTopSignal');if(topLabel)topLabel.textContent=top?top.item.symbol+' · '+top.analysis.bias:'No clear setup';
+ const best=document.getElementById('scannerBestSetup');
+ if(best){
+  best.replaceChildren();
+  const kicker=document.createElement('div');kicker.className='scanner-best-kicker';kicker.textContent='STRADER TOP LIVE SETUP';best.appendChild(kicker);
+  if(!top){
+   const empty=document.createElement('div');empty.className='scanner-best-empty';empty.textContent='No clear live setup right now. STRADER will keep scanning; do not force a trade.';best.appendChild(empty);
+  }else{
+   const main=document.createElement('div');main.className='scanner-best-main';
+   const identity=document.createElement('div');
+   const name=document.createElement('div');name.className='scanner-best-name';name.textContent=top.item.name;
+   const symbol=document.createElement('div');symbol.className='scanner-best-symbol';symbol.textContent=top.item.symbol;
+   identity.append(name,symbol);
+   const bias=document.createElement('div');bias.className='scanner-best-bias '+(top.analysis.bias==='UP'?'up':'down');bias.textContent=top.analysis.bias==='UP'?'UPWARD BIAS':'DOWNWARD BIAS';
+   main.append(identity,bias);best.appendChild(main);
+   const stats=document.createElement('div');stats.className='scanner-best-stats';
+   const strength=top.analysis.score>=75?'Strong technical alignment':top.analysis.score>=65?'Moderate technical alignment':'Developing setup';
+   [['SETUP SCORE',top.analysis.score+'/100'],['RSI (14)',top.analysis.rsi.toFixed(1)],['MOMENTUM',(top.analysis.momentum>0?'+':'')+top.analysis.momentum.toFixed(3)+'%'],['LIVE PRICE',Number.isFinite(top.analysis.last)?top.analysis.last.toFixed(2):'—'],['ASSESSMENT',strength]].forEach(([label,value])=>{const cell=document.createElement('div');const l=document.createElement('span');l.textContent=label;const v=document.createElement('strong');v.textContent=value;cell.append(l,v);stats.appendChild(cell);});
+   best.appendChild(stats);
+   const action=document.createElement('button');action.type='button';action.className='scanner-best-action';action.textContent='OPEN TOP MARKET';
+   action.addEventListener('click',()=>{const select=document.getElementById('symbol');if(select){select.value=top.item.symbol;select.dispatchEvent(new Event('change',{bubbles:true}));}const tradeTab=document.querySelector('.tabs .tab[data-tab="manual"]');straderShowTab('manual',tradeTab);});
+   best.appendChild(action);
+  }
+ }
  if(!rows.length){host.innerHTML='<div class="scanner-empty">No volatility markets discovered yet.</div>';return;}
  host.replaceChildren();
  rows.forEach(({item,analysis})=>{
