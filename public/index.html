@@ -697,7 +697,7 @@ loadVolatilityMarkets();
 let priceSamples=[];
 let chartTradePnl=null;
 let chartTradePnlTimer=null;
-function formatMarketQuote(value,precision){const n=Number(value);return Number.isFinite(n)?n.toFixed(2):'—';}
+function formatMarketQuote(value,precision){const n=Number(value);const digits=Math.max(0,Math.min(10,Number(precision)||0));return Number.isFinite(n)?n.toFixed(digits):'—';}
 function drawPriceChart(){
  const canvas=document.getElementById('priceChart');if(!canvas)return;
  const rect=canvas.getBoundingClientRect();if(!rect.width)return;
