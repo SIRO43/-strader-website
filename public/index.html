@@ -196,8 +196,10 @@ main{max-width:1420px;padding:22px 24px 34px}
 .notice{border:1px solid #263b52;background:#101f31;color:#b8c9da;border-radius:10px}
 .price-chart{background:#091321;border:1px solid #263c55;border-radius:12px;padding:12px}
 .price-chart-head strong{font-size:13px;letter-spacing:.02em}
+.chart-title-wrap{display:flex;align-items:center;gap:8px}.chart-mode-label{font-size:9px;letter-spacing:.12em;color:#70dcb5;border:1px solid #285c4b;border-radius:4px;padding:3px 5px;font-weight:800}
+.chart-toolbar{display:flex;align-items:center;gap:5px;margin:8px 0 5px;color:#8298ae;font-size:9px;letter-spacing:.08em}.chart-toolbar button{background:#12243a;border:1px solid #29415a;color:#a9bdd1;border-radius:5px;padding:4px 9px;font-size:10px;min-width:34px;cursor:pointer}.chart-toolbar button.active{background:#174d3b;border-color:#00b879;color:#d8fff0}.chart-toolbar-hint{letter-spacing:0;text-transform:none}
 .price-current{font-size:16px;color:#46e5ae}
-.price-chart canvas{height:230px}
+.price-chart canvas{height:260px;touch-action:pan-y;cursor:crosshair}
 .price-chart-foot{font-size:10px}
 .digit-panel{margin-top:12px;padding:12px;border:1px solid #243a52;border-radius:11px;background:#0c1929}
 input,select{background:#091523;border-color:#2a4059;color:#f1f6fb;border-radius:9px}
@@ -523,7 +525,7 @@ function straderShowTab(id,button){
 </section>
 <section id="manual" class="content panel">
 <h2>Place a trade</h2>
-<div class="price-chart"><div class="price-chart-head"><strong id="priceChartTitle">Live price graph</strong><span class="price-current" id="priceCurrent">—</span></div><canvas id="priceChart" aria-label="Live Deriv price chart"></canvas><div class="price-chart-foot"><span id="priceChartStatus">Waiting for Deriv ticks…</span><span id="priceChartRange">—</span></div></div>
+<div class="price-chart"><div class="price-chart-head"><div class="chart-title-wrap"><strong id="priceChartTitle">Live price chart</strong><span class="chart-mode-label">LINE</span></div><span class="price-current" id="priceCurrent">—</span></div><div class="chart-toolbar" role="group" aria-label="Chart visible tick range"><span>VIEW</span><button type="button" data-chart-range="60">60</button><button type="button" data-chart-range="120" class="active">120</button><button type="button" data-chart-range="300">300</button><button type="button" data-chart-range="1000">1,000</button><span class="chart-toolbar-hint">ticks</span></div><canvas id="priceChart" aria-label="Interactive live Deriv line chart"></canvas><div class="price-chart-foot"><span id="priceChartStatus">Waiting for Deriv ticks…</span><span id="priceChartRange">—</span></div></div>
 <div class="digit-panel">
  <h2>Last Digit Statistics</h2>
  <p class="muted" id="digitMarketLabel">Selected market · last 1,000 ticks</p>
@@ -697,83 +699,98 @@ loadVolatilityMarkets();
 let priceSamples=[];
 let chartTradePnl=null;
 let chartTradePnlTimer=null;
+let chartVisibleTicks=120;
+let chartPointer=null;
+let chartDragStart=null;
 function formatMarketQuote(value,precision){const n=Number(value);const digits=Math.max(0,Math.min(10,Number(precision)||0));return Number.isFinite(n)?n.toFixed(digits):'—';}
+function chartTimeLabel(value){
+ const date=new Date(Number(value||0)*1000);
+ if(!Number.isFinite(date.getTime()))return '';
+ return date.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+}
 function drawPriceChart(){
  const canvas=document.getElementById('priceChart');if(!canvas)return;
  const rect=canvas.getBoundingClientRect();if(!rect.width)return;
- // Cap backing resolution to avoid expensive high-DPI redraws on large desktop displays.
- const dpr=Math.min(window.devicePixelRatio||1,1.5),w=Math.max(300,Math.floor(rect.width)),h=Math.max(150,Math.floor(rect.height));
+ const dpr=Math.min(window.devicePixelRatio||1,1.75),w=Math.max(300,Math.floor(rect.width)),h=Math.max(180,Math.floor(rect.height));
  const targetW=Math.floor(w*dpr),targetH=Math.floor(h*dpr);
- // Resizing a canvas clears and reallocates its drawing buffer; do it only when its size actually changes.
  if(canvas.width!==targetW||canvas.height!==targetH){canvas.width=targetW;canvas.height=targetH;}
  const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
- const left=8,right=104,top=12,bottom=16,pw=w-left-right,ph=h-top-bottom;
- const count=priceSamples.length;
+ const left=12,right=100,top=12,bottom=28,pw=w-left-right,ph=h-top-bottom;
+ const visible=priceSamples.slice(-chartVisibleTicks),count=visible.length;
+ ctx.fillStyle='#091321';ctx.fillRect(0,0,w,h);
  if(count<2){ctx.fillStyle='#9fb0c5';ctx.font='12px Arial';ctx.fillText('Waiting for live price history…',left+8,top+24);return;}
  let lo=Infinity,hi=-Infinity;
- for(let i=0;i<count;i++){const v=priceSamples[i].value;if(v<lo)lo=v;if(v>hi)hi=v;}
+ for(const point of visible){if(point.value<lo)lo=point.value;if(point.value>hi)hi=point.value;}
  if(chartTradePnl&&Number.isFinite(chartTradePnl.entryPrice)){lo=Math.min(lo,chartTradePnl.entryPrice);hi=Math.max(hi,chartTradePnl.entryPrice);}
- if(lo===hi){const d=Math.max(Math.abs(lo)*0.0001,0.00001);lo-=d;hi+=d;}
- // Use clean, tick-aligned price intervals instead of arbitrary interpolated labels.
- const rawRange=hi-lo,roughStep=rawRange/5,power=Math.pow(10,Math.floor(Math.log10(roughStep||1)));
- const fraction=roughStep/power;
+ if(lo===hi){const d=Math.max(Math.abs(lo)*0.00005,0.00001);lo-=d;hi+=d;}
+ const padding=(hi-lo)*.08;lo-=padding;hi+=padding;
+ const yy=v=>top+(hi-v)/(hi-lo)*ph;
+ const xx=i=>left+i/(count-1)*pw;
+ const rawRange=hi-lo,roughStep=rawRange/5,power=Math.pow(10,Math.floor(Math.log10(roughStep||1))),fraction=roughStep/power;
  const step=(fraction<=1?1:fraction<=2?2:fraction<=5?5:10)*power;
  const axisMin=Math.floor(lo/step)*step,axisMax=Math.ceil(hi/step)*step;
- lo=axisMin;hi=axisMax;
- const axisQuote=value=>formatMarketQuote(value,digitPipSize);
- const yy=v=>top+(hi-v)/(hi-lo)*ph;
- ctx.strokeStyle='#24384e';ctx.fillStyle='#aebdce';ctx.lineWidth=1;ctx.font='10px Arial';ctx.textAlign='right';
- const divisions=Math.max(1,Math.round((axisMax-axisMin)/step));
- for(let i=0;i<=divisions;i++){
-  const level=axisMax-i*step,y=yy(level);
-  ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(left+pw,y);ctx.stroke();
-  ctx.fillText(axisQuote(level),w-5,y+3);
+ ctx.font='10px Arial';ctx.textAlign='right';ctx.textBaseline='middle';
+ for(let level=axisMin;level<=axisMax+step*.001;level+=step){
+  const y=yy(level);if(y<top-1||y>top+ph+1)continue;
+  ctx.strokeStyle='#1d3045';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(left+pw,y);ctx.stroke();
+  ctx.fillStyle='#9aacc0';ctx.fillText(formatMarketQuote(level,digitPipSize),w-7,y);
  }
- ctx.beginPath();
- for(let i=0;i<count;i++){const v=priceSamples[i].value,x=left+i/(count-1)*pw,y=yy(v);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
- ctx.strokeStyle='#00d084';ctx.lineWidth=2;ctx.stroke();
- const last=priceSamples[count-1].value,ly=yy(last);
- ctx.fillStyle='#00d084';ctx.beginPath();ctx.arc(left+pw,ly,3.5,0,Math.PI*2);ctx.fill();
- // Highlight the exact latest Deriv quote on the right-hand numeric scale.
- const liveLabel=formatMarketQuote(last,digitPipSize),labelW=Math.max(72,ctx.measureText(liveLabel).width+12),labelH=18;
- const liveY=Math.max(top,Math.min(top+ph-labelH,ly-labelH/2));
- ctx.fillStyle='#00a86b';ctx.fillRect(w-labelW,liveY,labelW,labelH);
- ctx.fillStyle='#ffffff';ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.fillText(liveLabel,w-labelW/2,liveY+12);
+ for(let i=0;i<5;i++){
+  const x=left+i/4*pw;ctx.strokeStyle='#15283b';ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,top+ph);ctx.stroke();
+  const point=visible[Math.min(count-1,Math.round(i/4*(count-1)))];
+  ctx.fillStyle='#8499af';ctx.font='9px Arial';ctx.textAlign=i===0?'left':i===4?'right':'center';ctx.textBaseline='top';
+  ctx.fillText(chartTimeLabel(point.time),x,top+ph+8);
+ }
+ ctx.save();ctx.beginPath();ctx.rect(left,top,pw,ph);ctx.clip();
+ const gradient=ctx.createLinearGradient(0,top,0,top+ph);gradient.addColorStop(0,'rgba(0,208,132,.22)');gradient.addColorStop(1,'rgba(0,208,132,0)');
+ ctx.beginPath();for(let i=0;i<count;i++){const x=xx(i),y=yy(visible[i].value);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+ ctx.lineTo(xx(count-1),top+ph);ctx.lineTo(xx(0),top+ph);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();
+ ctx.beginPath();for(let i=0;i<count;i++){const x=xx(i),y=yy(visible[i].value);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+ ctx.strokeStyle='#00d084';ctx.lineWidth=2;ctx.lineJoin='round';ctx.lineCap='round';ctx.shadowColor='#00d08455';ctx.shadowBlur=5;ctx.stroke();ctx.shadowBlur=0;
+ const last=visible[count-1],lastY=yy(last.value),lastX=xx(count-1);
+ ctx.setLineDash([4,4]);ctx.strokeStyle='#00d08477';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,lastY);ctx.lineTo(left+pw,lastY);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle='#00d084';ctx.beginPath();ctx.arc(lastX,lastY,3.5,0,Math.PI*2);ctx.fill();
  if(chartTradePnl){
   const tone=chartTradePnl.value>0?'#00d084':(chartTradePnl.value<0?'#e34b5b':'#e8edf4');
-  if(Number.isFinite(chartTradePnl.entryPrice)){
-   const ey=yy(chartTradePnl.entryPrice);
-   ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle='#f4c66a';ctx.lineWidth=1;
-   ctx.beginPath();ctx.moveTo(left,ey);ctx.lineTo(left+pw,ey);ctx.stroke();ctx.restore();
-   ctx.fillStyle='#f4c66a';ctx.font='bold 9px Arial';ctx.textAlign='left';ctx.fillText('ENTRY',left+4,Math.max(top+10,ey-4));
-  }
-  const markerY=yy(Number.isFinite(chartTradePnl.currentSpot)?chartTradePnl.currentSpot:last);
-  ctx.save();ctx.strokeStyle=tone;ctx.lineWidth=1;ctx.setLineDash([3,3]);
-  ctx.beginPath();ctx.moveTo(left,markerY);ctx.lineTo(left+pw,markerY);ctx.stroke();ctx.restore();
-  ctx.fillStyle=tone;ctx.beginPath();ctx.arc(left+pw,markerY,4,0,Math.PI*2);ctx.fill();
+  if(Number.isFinite(chartTradePnl.entryPrice)){const ey=yy(chartTradePnl.entryPrice);ctx.setLineDash([5,4]);ctx.strokeStyle='#f4c66a';ctx.beginPath();ctx.moveTo(left,ey);ctx.lineTo(left+pw,ey);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#f4c66a';ctx.font='bold 9px Arial';ctx.textAlign='left';ctx.fillText('ENTRY',left+4,Math.max(top+10,ey-4));}
+  const markerY=yy(Number.isFinite(chartTradePnl.currentSpot)?chartTradePnl.currentSpot:last.value);
+  ctx.strokeStyle=tone;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(left,markerY);ctx.lineTo(left+pw,markerY);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=tone;ctx.beginPath();ctx.arc(lastX,markerY,4,0,Math.PI*2);ctx.fill();
   const label=(chartTradePnl.value>0?'+':'-')+Math.abs(chartTradePnl.value).toFixed(2)+' '+chartTradePnl.currency;
-  ctx.font='bold 12px Arial';const bw=ctx.measureText(label).width+18,bh=24;
-  const bx=Math.max(left+4,Math.min(left+pw-bw-7,left+pw-bw-10));
-  const by=Math.max(top,Math.min(top+ph-bh,markerY-bh-8));
-  ctx.fillStyle='#07111f';ctx.fillRect(bx,by,bw,bh);
-  ctx.strokeStyle=tone;ctx.lineWidth=1.5;ctx.strokeRect(bx,by,bw,bh);
-  ctx.fillStyle=tone;ctx.textAlign='center';ctx.fillText(label,bx+bw/2,by+16);
+  ctx.font='bold 12px Arial';const bw=ctx.measureText(label).width+18,bh=24,bx=Math.max(left+4,Math.min(left+pw-bw-7,lastX-bw-10)),by=Math.max(top,Math.min(top+ph-bh,markerY-bh-8));
+  ctx.fillStyle='#07111f';ctx.fillRect(bx,by,bw,bh);ctx.strokeStyle=tone;ctx.lineWidth=1.5;ctx.strokeRect(bx,by,bw,bh);ctx.fillStyle=tone;ctx.textAlign='center';ctx.fillText(label,bx+bw/2,by+16);
  }
- const range=document.getElementById('priceChartRange');if(range)range.textContent=formatMarketQuote(lo,digitPipSize)+' – '+formatMarketQuote(hi,digitPipSize);
+ if(chartPointer&&chartPointer.x>=left&&chartPointer.x<=left+pw&&chartPointer.y>=top&&chartPointer.y<=top+ph){
+  const idx=Math.max(0,Math.min(count-1,Math.round((chartPointer.x-left)/pw*(count-1)))),point=visible[idx],cy=yy(point.value);
+  ctx.strokeStyle='#b9c9d9aa';ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(chartPointer.x,top);ctx.lineTo(chartPointer.x,top+ph);ctx.moveTo(left,chartPointer.y);ctx.lineTo(left+pw,chartPointer.y);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#dce8f4';ctx.beginPath();ctx.arc(xx(idx),cy,4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#15283b';ctx.fillRect(left+4,top+4,130,31);ctx.fillStyle='#eaf3fb';ctx.textAlign='left';ctx.font='10px Arial';ctx.fillText(formatMarketQuote(point.value,digitPipSize),left+10,top+16);ctx.fillStyle='#a9bdd1';ctx.fillText(chartTimeLabel(point.time),left+10,top+29);
+ }
+ ctx.restore();
+ const liveLabel=formatMarketQuote(last.value,digitPipSize),labelW=Math.max(78,ctx.measureText(liveLabel).width+14),labelH=19,liveY=Math.max(top,Math.min(top+ph-labelH,lastY-labelH/2));
+ ctx.fillStyle='#00a86b';ctx.fillRect(w-labelW,liveY,labelW,labelH);ctx.fillStyle='#fff';ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(liveLabel,w-labelW/2,liveY+labelH/2);
+ const range=document.getElementById('priceChartRange');if(range)range.textContent=formatMarketQuote(lo+padding,digitPipSize)+' – '+formatMarketQuote(hi-padding,digitPipSize);
 }
 let priceChartFramePending=false;
-function schedulePriceChartDraw(){
- if(priceChartFramePending)return;
- priceChartFramePending=true;
- requestAnimationFrame(()=>{priceChartFramePending=false;drawPriceChart();});
-}
-function recordPriceTick(quote,pip){
+function schedulePriceChartDraw(){if(priceChartFramePending)return;priceChartFramePending=true;requestAnimationFrame(()=>{priceChartFramePending=false;drawPriceChart();});}
+function recordPriceTick(quote,pip,epoch){
  const v=Number(quote);if(!Number.isFinite(v))return;
  digitPipSize=Number(pip)||digitPipSize;
- priceSamples.push({value:v});if(priceSamples.length>120)priceSamples.shift();
+ priceSamples.push({value:v,time:Number(epoch)||Date.now()/1000});if(priceSamples.length>1000)priceSamples.shift();
  const el=document.getElementById('priceCurrent');if(el)el.textContent=formatMarketQuote(v,digitPipSize);
- const st=document.getElementById('priceChartStatus');if(st)st.textContent='Live Deriv prices · '+priceSamples.length+' points';
+ const st=document.getElementById('priceChartStatus');if(st)st.textContent='Live Deriv feed · '+priceSamples.length+' ticks';
  schedulePriceChartDraw();
+}
+document.querySelectorAll('[data-chart-range]').forEach(button=>button.addEventListener('click',()=>{
+ chartVisibleTicks=Number(button.dataset.chartRange)||120;
+ document.querySelectorAll('[data-chart-range]').forEach(item=>item.classList.toggle('active',item===button));
+ schedulePriceChartDraw();
+}));
+const priceChartCanvas=document.getElementById('priceChart');
+if(priceChartCanvas){
+ priceChartCanvas.addEventListener('pointermove',event=>{const rect=priceChartCanvas.getBoundingClientRect();chartPointer={x:event.clientX-rect.left,y:event.clientY-rect.top};schedulePriceChartDraw();});
+ priceChartCanvas.addEventListener('pointerleave',()=>{chartPointer=null;chartDragStart=null;schedulePriceChartDraw();});
+ priceChartCanvas.addEventListener('wheel',event=>{event.preventDefault();const ranges=[60,120,300,1000],index=ranges.indexOf(chartVisibleTicks),next=ranges[Math.max(0,Math.min(ranges.length-1,index+(event.deltaY>0?1:-1)))];chartVisibleTicks=next;document.querySelectorAll('[data-chart-range]').forEach(button=>button.classList.toggle('active',Number(button.dataset.chartRange)===next));schedulePriceChartDraw();},{passive:false});
 }
 window.addEventListener('resize',drawPriceChart);
 
@@ -875,7 +892,7 @@ function connectDigitStats(){
    digitPipSize=Number(data.pip_size)||digitPipSize;
    const prices=Array.isArray(data.history.prices)?data.history.prices:[];
    digitSamples=prices.slice(-1000).map(price=>digitFromQuote(price,digitPipSize)).filter(d=>d!==null);
-   priceSamples=prices.slice(-120).map(price=>({value:Number(price)})).filter(point=>Number.isFinite(point.value));
+   const times=Array.isArray(data.history.times)?data.history.times:[];priceSamples=prices.map((price,index)=>({value:Number(price),time:Number(times[index])||Date.now()/1000-index})).filter(point=>Number.isFinite(point.value)).slice(-1000);
    const latest=priceSamples.length?priceSamples[priceSamples.length-1].value:null;
    const current=document.getElementById('priceCurrent');if(current&&latest!==null)current.textContent=formatMarketQuote(latest,digitPipSize);
    const chartStatus=document.getElementById('priceChartStatus');if(chartStatus)chartStatus.textContent='Live Deriv prices · '+priceSamples.length+' points';
@@ -887,7 +904,7 @@ function connectDigitStats(){
   if(data.msg_type==='tick'&&data.tick&&data.tick.quote!==undefined){
    lastDigitTickAt=Date.now();
    digitPipSize=Number(data.tick.pip_size)||digitPipSize;
-   recordPriceTick(data.tick.quote,digitPipSize);
+   recordPriceTick(data.tick.quote,digitPipSize,data.tick.epoch);
    // Feed the strategy engine directly from each fresh Deriv tick; no polling delay.
    straderBotLastTickAt=lastDigitTickAt;
    evaluateStraderBot(Number(data.tick.quote));
