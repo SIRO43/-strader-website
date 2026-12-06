@@ -538,6 +538,8 @@ function straderShowTab(id,button){
  </div>
  <div class="scanner-note">Signals use live ticks, EMA trend, RSI and short-term momentum. A WAIT result means the indicators do not agree. Scores are technical setup scores, not win probabilities or guaranteed outcomes.</div>
  <div id="scannerBestSetup" class="scanner-best" aria-live="polite"><div class="scanner-best-kicker">STRADER TOP LIVE SETUP</div><div class="scanner-best-empty">Waiting for a clear, live technical setup…</div></div>
+ <div class="scanner-fit-head"><div><h3>Best market by trade type</h3><p class="muted">Each contract is ranked separately using its relevant live-market measurements.</p></div><label class="scanner-barrier-label" for="scannerBarrier">Digit barrier <select id="scannerBarrier"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select></label></div>
+ <div id="scannerContractFits" class="scanner-fit-grid"><div class="scanner-empty">Collecting enough live ticks to compare contract types…</div></div>
  <div id="scannerResults" class="scanner-results"><div class="scanner-empty">Waiting for live Deriv market data…</div></div>
  <div class="muted scanner-foot">Scanner is analysis-only. It will not place trades automatically.</div>
 </section>
@@ -552,6 +554,7 @@ function straderShowTab(id,button){
 .scanner-summary strong{display:block;font-size:19px;margin-top:5px}
 .scanner-note{font-size:12px;line-height:1.5;color:#aebbd0;background:rgba(255,255,255,.035);padding:11px 12px;border-radius:10px;margin-bottom:12px}
 .scanner-best{margin:0 0 12px;padding:15px;border:1px solid #28634f;border-radius:13px;background:linear-gradient(120deg,#10352d,#102237 75%);box-shadow:inset 3px 0 #00d084}.scanner-best-kicker{font-size:10px;font-weight:850;letter-spacing:.14em;color:#75e4b9;margin-bottom:8px}.scanner-best-empty{font-size:13px;color:#b5c6d8}.scanner-best-main{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.scanner-best-name{font-size:17px;font-weight:800}.scanner-best-symbol{font-size:11px;color:#a9bfd0;margin-top:3px}.scanner-best-bias{font-size:12px;font-weight:900;letter-spacing:.08em}.scanner-best-bias.up{color:#49e0a9}.scanner-best-bias.down{color:#ff858d}.scanner-best-stats{display:flex;gap:15px;flex-wrap:wrap;margin-top:12px}.scanner-best-stats span{font-size:10px;color:#a9bfd0}.scanner-best-stats strong{display:block;color:#f5f8fc;font-size:13px;margin-top:3px}.scanner-best-action{border:1px solid #3e9a79;background:#00d084;color:#062016;border-radius:8px;padding:9px 12px;font-size:11px;font-weight:850;cursor:pointer}.scanner-best-action:disabled{opacity:.5;cursor:not-allowed}
+.scanner-fit-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:16px 0 10px}.scanner-fit-head h3{font-size:16px;margin:0 0 4px}.scanner-fit-head p{font-size:11px;margin:0}.scanner-barrier-label{font-size:11px;color:#aebbd0}.scanner-barrier-label select{margin-left:6px;background:#102033;color:#f4f7fb;border:1px solid rgba(255,255,255,.2);border-radius:7px;padding:6px}.scanner-fit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:14px}.scanner-fit-card{min-width:0;padding:11px;border:1px solid rgba(255,255,255,.11);border-radius:11px;background:rgba(255,255,255,.035)}.scanner-fit-title{font-size:11px;font-weight:850;letter-spacing:.04em;color:#a9bad0}.scanner-fit-market{font-size:13px;font-weight:800;margin-top:8px;line-height:1.35}.scanner-fit-symbol{font-size:10px;color:#91a5bd;margin-top:2px}.scanner-fit-value{font-size:12px;font-weight:800;margin-top:9px}.scanner-fit-detail{font-size:10px;color:#a9b7c9;margin-top:4px;line-height:1.4}.scanner-fit-action{margin-top:10px;width:100%;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;border-radius:7px;padding:7px;font-size:10px;font-weight:800;cursor:pointer}.scanner-fit-action:disabled{opacity:.45;cursor:not-allowed}.scanner-fit-empty{font-size:11px;color:#a9b7c9;margin-top:8px;line-height:1.4}@media(max-width:760px){.scanner-fit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.scanner-fit-grid{grid-template-columns:1fr}.scanner-fit-head{align-items:flex-start}.scanner-barrier-label{width:100%}.scanner-barrier-label select{float:right}}
 .scanner-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .scanner-card{min-width:0;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);border-radius:12px;padding:12px}
 .scanner-card-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
@@ -732,7 +735,8 @@ function loadVolatilityMarkets(){
   clearTimeout(timeout);
   const found=payload.active_symbols.map(item=>({
    symbol:item.underlying_symbol||item.symbol,
-   name:item.underlying_symbol_name||item.display_name||item.symbol
+   name:item.underlying_symbol_name||item.display_name||item.symbol,
+   pip:Number.isInteger(Number(item.pip))?Number(item.pip):2
   })).filter(item=>item.symbol&&(/^(R_\d+|1HZ\d+V)$/.test(item.symbol)||/volatility/i.test(item.name)));
   const unique=Array.from(new Map(found.map(item=>[item.symbol,item])).values());
   unique.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
@@ -871,6 +875,71 @@ function scannerAnalyse(item){
  return {bias,score,rsi,momentum,trend:ema9>ema21?'Bullish':'Bearish',ready:true,last};
 }
 
+function scannerOpenContractMarket(row,contract,barrier){
+ const symbolSelect=document.getElementById('symbol');
+ const directionSelect=document.getElementById('direction');
+ if(symbolSelect){symbolSelect.value=row.item.symbol;symbolSelect.dispatchEvent(new Event('change',{bubbles:true}));}
+ if(directionSelect){directionSelect.value=contract;directionSelect.dispatchEvent(new Event('change',{bubbles:true}));}
+ if(['DIGITOVER','DIGITUNDER','DIGITMATCH','DIGITDIFF'].includes(contract)){
+  const input=document.getElementById('barrier');if(input)input.value=String(barrier);
+ }
+ const tradeTab=document.querySelector('.tabs .tab[data-tab="manual"]');
+ straderShowTab('manual',tradeTab);
+}
+function scannerRenderContractFits(rows){
+ const host=document.getElementById('scannerContractFits');if(!host)return;
+ const barrier=Number(document.getElementById('scannerBarrier')?.value??5);
+ const live=rows.filter(row=>row.analysis.ready&&row.item.lastSeen&&Date.now()-row.item.lastSeen<30000&&row.item.prices.length>=30);
+ if(!live.length){host.innerHTML='<div class="scanner-empty">Waiting for fresh live ticks from enough markets to rank contract types.</div>';return;}
+ const digitRows=live.map(row=>{
+  const precision=Math.max(0,Math.min(10,Number.isInteger(Number(row.item.pip))?Number(row.item.pip):2));
+  const digits=row.item.prices.map(price=>Number(String(Number(price).toFixed(precision)).replace('.','').slice(-1))).filter(Number.isInteger);
+  const counts=Array(10).fill(0);digits.forEach(d=>counts[d]++);
+  const total=digits.length;
+  const count=(predicate)=>digits.filter(predicate).length;
+  const returns=[];for(let i=1;i<row.item.prices.length;i++){const a=row.item.prices[i-1],b=row.item.prices[i];if(a)returns.push((b-a)/a);}
+  const mean=returns.length?returns.reduce((a,b)=>a+b,0)/returns.length:0;
+  const volatility=returns.length?Math.sqrt(returns.reduce((sum,v)=>sum+(v-mean)**2,0)/returns.length)*100:NaN;
+  return {...row,digits,counts,total,count,volatility};
+ });
+ const configs=[
+  {title:'RISE',contract:'CALL',kind:'trend',bias:'UP',detail:r=>r.analysis.trend+' trend · RSI '+r.analysis.rsi.toFixed(1)},
+  {title:'FALL',contract:'PUT',kind:'trend',bias:'DOWN',detail:r=>r.analysis.trend+' trend · RSI '+r.analysis.rsi.toFixed(1)},
+  {title:'OVER '+barrier,contract:'DIGITOVER',kind:'digits',measure:r=>r.total?r.count(d=>d>barrier)/r.total*100:-1,detail:r=>r.count(d=>d>barrier)+' of '+r.total+' observed digits above '+barrier},
+  {title:'UNDER '+barrier,contract:'DIGITUNDER',kind:'digits',measure:r=>r.total?r.count(d=>d<barrier)/r.total*100:-1,detail:r=>r.count(d=>d<barrier)+' of '+r.total+' observed digits below '+barrier},
+  {title:'EVEN',contract:'DIGITEVEN',kind:'digits',measure:r=>r.total?r.count(d=>d%2===0)/r.total*100:-1,detail:r=>r.count(d=>d%2===0)+' of '+r.total+' observed digits even'},
+  {title:'ODD',contract:'DIGITODD',kind:'digits',measure:r=>r.total?r.count(d=>d%2===1)/r.total*100:-1,detail:r=>r.count(d=>d%2===1)+' of '+r.total+' observed digits odd'},
+  {title:'MATCHES '+barrier,contract:'DIGITMATCH',kind:'digits',measure:r=>r.total?r.count(d=>d===barrier)/r.total*100:-1,detail:r=>r.count(d=>d===barrier)+' of '+r.total+' observed digits matched '+barrier},
+  {title:'DIFFERS '+barrier,contract:'DIGITDIFF',kind:'digits',measure:r=>r.total?r.count(d=>d!==barrier)/r.total*100:-1,detail:r=>r.count(d=>d!==barrier)+' of '+r.total+' observed digits differed from '+barrier},
+  {title:'ACCUMULATOR',contract:'ACCU',kind:'volatility',measure:r=>Number.isFinite(r.volatility)?r.volatility:-1,detail:r=>'Observed tick-return volatility '+(Number.isFinite(r.volatility)?r.volatility.toFixed(4)+'%':'—')+' · lower recent variation ranks higher'}
+ ];
+ host.replaceChildren();
+ configs.forEach(config=>{
+  let candidates=digitRows.filter(r=>config.kind==='trend'?r.analysis.bias===config.bias:config.kind==='digits'?r.total>=30:Number.isFinite(r.volatility));
+  candidates.sort((a,b)=>{
+   if(config.kind==='trend')return b.analysis.score-a.analysis.score;
+   const av=config.measure(a),bv=config.measure(b);
+   return config.kind==='volatility'?av-bv:bv-av;
+  });
+  const best=candidates[0];
+  const card=document.createElement('article');card.className='scanner-fit-card';
+  const title=document.createElement('div');title.className='scanner-fit-title';title.textContent=config.title;card.appendChild(title);
+  if(!best||((config.kind==='trend')&&best.analysis.score<60)){
+   const empty=document.createElement('div');empty.className='scanner-fit-empty';empty.textContent=config.kind==='trend'?'No clear directional setup across live markets.':'Insufficient fresh data to rank this contract type.';card.appendChild(empty);
+  }else{
+   const market=document.createElement('div');market.className='scanner-fit-market';market.textContent=best.item.name;card.appendChild(market);
+   const symbol=document.createElement('div');symbol.className='scanner-fit-symbol';symbol.textContent=best.item.symbol;card.appendChild(symbol);
+   const value=document.createElement('div');value.className='scanner-fit-value';
+   if(config.kind==='trend')value.textContent='Technical score '+best.analysis.score+'/100';
+   else if(config.kind==='volatility')value.textContent='Volatility '+best.volatility.toFixed(4)+'%';
+   else value.textContent='Observed frequency '+config.measure(best).toFixed(1)+'%';
+   card.appendChild(value);
+   const detail=document.createElement('div');detail.className='scanner-fit-detail';detail.textContent=config.kind==='trend'?config.detail(best):config.detail(best);card.appendChild(detail);
+   const action=document.createElement('button');action.type='button';action.className='scanner-fit-action';action.textContent='OPEN THIS MARKET';action.addEventListener('click',()=>scannerOpenContractMarket(best,config.contract,barrier));card.appendChild(action);
+  }
+  host.appendChild(card);
+ });
+}
 function scannerRender(){
  const host=document.getElementById('scannerResults');if(!host)return;
  const live=Array.from(scannerStates.values()).filter(item=>item.lastSeen&&Date.now()-item.lastSeen<30000);
@@ -883,6 +952,7 @@ function scannerRender(){
  }).sort((a,b)=>b.analysis.score-a.analysis.score);
  const top=rows.find(row=>row.analysis.bias!=='WAIT'&&row.analysis.ready&&row.item.lastSeen&&Date.now()-row.item.lastSeen<30000);
  const topLabel=document.getElementById('scannerTopSignal');if(topLabel)topLabel.textContent=top?top.item.symbol+' · '+top.analysis.bias:'No clear setup';
+ scannerRenderContractFits(rows);
  const best=document.getElementById('scannerBestSetup');
  if(best){
   best.replaceChildren();
@@ -938,6 +1008,7 @@ function scannerRender(){
  });
 }
 
+document.getElementById('scannerBarrier')?.addEventListener('change',()=>scannerRender());
 loadVolatilityMarkets();
 
 
