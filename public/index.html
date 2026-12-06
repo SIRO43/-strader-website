@@ -600,6 +600,7 @@ function recordPriceTick(quote,pip){
 }
 window.addEventListener('resize',drawPriceChart);
 
+let straderBotRunning=false,straderBotPending=false,straderBotTrades=0,straderBotProfit=0,straderBotLastSpread=null,straderBotLastTickAt=0;
 let digitSocket=null;
 let digitSamples=[];
 let digitPipSize=2;
@@ -865,7 +866,7 @@ let demoTradeTimeout=null;
 let demoTradeDetails=null;
 let demoSessionProfit=0;
 let activeDemoContractId=null;
-let straderBotRunning=false,straderBotPending=false,straderBotTrades=0,straderBotProfit=0,straderBotLastSpread=null,straderBotLastTickAt=0;
+
 function setDemoMessage(message){document.getElementById('planresult').textContent=message;}
 function setStraderBotStatus(status,detail){
  const s=document.getElementById('botStatus'),d=document.getElementById('botSignal');if(s)s.textContent=status;if(detail&&d)d.textContent=detail;
