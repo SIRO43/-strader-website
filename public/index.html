@@ -392,6 +392,68 @@ footer{color:#8993a0}
   #manual>.price-chart canvas{height:150px}
 }
 
+
+/* STRADER mobile trader layout: app-style navigation and chart-first trade flow */
+@media(max-width:700px){
+  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+  header{position:sticky;top:0;z-index:80;height:50px;padding:0 14px}
+  .status{max-width:60%;font-size:10px;padding:5px 7px}
+  main{padding:9px 8px 22px}
+  .welcome{margin:2px 2px 7px}
+  .welcome h1{font-size:19px}
+  .account-switch{position:static;margin:7px 0 9px;padding:3px;border-radius:8px}
+  .account-choice{min-height:36px;padding:7px 10px;font-size:11px}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
+  .grid>.panel{min-height:68px;padding:8px 5px}
+  .grid>.panel:last-child{grid-column:auto;min-height:68px}
+  .grid .muted{font-size:8px;line-height:1.2}
+  .grid .metric{font-size:clamp(13px,3.8vw,18px);margin:5px 0 2px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:100;display:flex;justify-content:space-around;gap:2px;width:100%;margin:0;padding:6px 5px calc(6px + env(safe-area-inset-bottom));border:0;border-top:1px solid #e0e5ea;border-radius:0;background:#fff;box-shadow:0 -4px 16px #17202b14;overflow-x:auto}
+  .tab{flex:1 1 0;min-width:0;min-height:48px;padding:7px 3px;border-radius:8px;font-size:10px;white-space:nowrap;text-align:center}
+  .tab.active{background:#fff0f1;color:#ed3945;border:0}
+  .content.panel{padding:11px 9px;margin-bottom:8px;border-radius:10px}
+  #manual.content.active{display:flex;flex-direction:column;gap:9px}
+  #manual>h2{order:0;width:100%;margin:0;font-size:16px}
+  #manual>.price-chart{order:1;width:100%;padding:9px 7px}
+  #manual>.price-chart canvas{height:245px}
+  #manual>.row{order:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;padding:10px;background:#f8f9fb;border:1px solid #e1e5ea;border-radius:10px}
+  #manual>.row>div{min-width:0}
+  #manual>.row label{display:block;margin:2px 0 5px;font-size:11px;line-height:1.25}
+  #manual input,#manual select{width:100%;min-width:0;min-height:44px;height:44px;padding:9px 8px;font-size:16px;border-radius:8px}
+  #manual>#mobileTradeActions{order:3;display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%}
+  #manual>#mobileTradeActions button{min-height:54px;border:0;border-radius:9px;color:#fff;font-size:15px;font-weight:800;letter-spacing:.04em;box-shadow:0 2px 5px #17202b18}
+  #manual>#mobileTradeActions .mobile-rise{background:#00a86b}
+  #manual>#mobileTradeActions .mobile-fall{background:#e84b5b}
+  #manual>#plan{display:none!important}
+  #manual>#realRiskNotice{order:4;margin:0;width:100%;font-size:10px;line-height:1.4}
+  #manual>#planresult{order:5;margin:0;width:100%;font-size:11px;line-height:1.4}
+  #manual>.digit-panel{order:6;width:100%;padding:10px 8px}
+  #manual>.panel[style*="margin-top"]{order:7;width:100%;margin:0!important;padding:10px;background:#f8f9fb!important;border:1px solid #e1e5ea}
+  #manual>.panel[style*="margin-top"] .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #manual>.panel[style*="margin-top"] .metric{font-size:19px;overflow-wrap:anywhere}
+  .digit-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  .digit-cell{padding:6px 2px}
+  .digit-number{font-size:16px}
+  .digit-percent{font-size:10px}
+  .market-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none}
+  .market{min-height:66px;padding:10px}
+  #bot.content.active,#account.content.active,#admin.content.active{margin-bottom:10px}
+  #blocklyWorkspace{height:430px;min-height:360px}
+}
+@media(max-width:380px){
+  #manual>.price-chart canvas{height:215px}
+  #manual>.row{gap:6px;padding:8px}
+  #manual input,#manual select{font-size:15px}
+  #manual>#mobileTradeActions button{min-height:50px;font-size:14px}
+  .tab{font-size:9px}
+}
+@media(orientation:landscape) and (max-height:500px) and (max-width:900px){
+  .tabs{position:static}
+  body{padding-bottom:0}
+  #manual>.price-chart canvas{height:150px}
+  #manual>#mobileTradeActions button{min-height:42px}
+}
+
 </style>
 </head>
 <body>
@@ -1438,6 +1500,39 @@ document.getElementById('dashboardReal')?.addEventListener('click',()=>window.se
  document.getElementById('balanceAccountSelect')?.addEventListener('change',()=>setTimeout(refreshStraderBalance,100));
  refreshStraderBalance();
  setInterval(refreshStraderBalance,15000);
+})();
+</script>
+
+
+<script>
+(function(){
+ const manual=document.getElementById('manual');
+ const plan=document.getElementById('plan');
+ const direction=document.getElementById('direction');
+ if(!manual||!plan||!direction||document.getElementById('mobileTradeActions'))return;
+ const actions=document.createElement('div');
+ actions.id='mobileTradeActions';
+ actions.innerHTML='<button type="button" class="mobile-rise" aria-label="Place Rise or Over trade">RISE</button><button type="button" class="mobile-fall" aria-label="Place Fall or Under trade">FALL</button>';
+ manual.insertBefore(actions,plan);
+ const rise=actions.querySelector('.mobile-rise');
+ const fall=actions.querySelector('.mobile-fall');
+ function labels(){
+   const digit=direction.value==='DIGITOVER'||direction.value==='DIGITUNDER';
+   rise.textContent=digit?'OVER':'RISE';
+   fall.textContent=digit?'UNDER':'FALL';
+ }
+ function place(value){
+   if(plan.disabled)return;
+   direction.value=value;
+   direction.dispatchEvent(new Event('change',{bubbles:true}));
+   plan.click();
+ }
+ rise.addEventListener('click',()=>place(direction.value==='DIGITOVER'||direction.value==='DIGITUNDER'?'DIGITOVER':'CALL'));
+ fall.addEventListener('click',()=>place(direction.value==='DIGITOVER'||direction.value==='DIGITUNDER'?'DIGITUNDER':'PUT'));
+ direction.addEventListener('change',labels);
+ new MutationObserver(()=>{rise.disabled=plan.disabled;fall.disabled=plan.disabled;})
+   .observe(plan,{attributes:true,attributeFilter:['disabled']});
+ labels();
 })();
 </script>
 
