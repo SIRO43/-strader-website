@@ -25,8 +25,8 @@ async function challengeFor(verifier) {
 function htmlPage(title, message, redirect = false) {
   const safeTitle = String(title).replace(/[&<>"]/g, "");
   const safeMessage = String(message).replace(/[&<>"]/g, "");
-  const redirectScript = redirect ? "<meta http-equiv=\"refresh\" content=\"2;url=/\">" : "";
-  const redirectCode = redirect ? "<script>window.location.replace('/');</script>" : "";
+  const redirectScript = redirect ? "<meta http-equiv=\"refresh\" content=\"3;url=/\">" : "";
+  const redirectCode = "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="theme-color" content="#07111f">${redirectScript}<title>${safeTitle} | STRADER</title></head><body style="margin:0;background:#07111f;color:#f5f8fc;font:16px Arial;display:grid;min-height:100vh;place-items:center"><main style="width:min(560px,calc(100% - 40px));padding:32px;background:#101e30;border-radius:16px"><h1 style="color:#00d084">STRADER</h1><h2>${safeTitle}</h2><p>${safeMessage}</p><p><a href="/" style="display:inline-block;color:#07111f;background:#00d084;padding:14px 20px;border-radius:8px;font-weight:bold;text-decoration:none">RETURN TO STRADER</a></p><p style="color:#9fb0c5;font-size:13px">If you are not redirected automatically, tap the button above.</p></main>${redirectCode}</body></html>`;
 }
 
