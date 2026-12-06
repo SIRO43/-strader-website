@@ -1260,5 +1260,64 @@ document.getElementById('loadMarkupStats')?.addEventListener('click',async()=>{
  }
 })();
 </script>
+
+<!-- STRADER_REAL_ACCOUNT_SWITCH_RECOVERY: make the DEMO / REAL selector independent of the dashboard's main script -->
+<script>
+window.setDashboardAccount = async function(type){
+ const selectedType=String(type||'demo').toLowerCase()==='real'?'real':'demo';
+ const demoButton=document.getElementById('dashboardDemo');
+ const realButton=document.getElementById('dashboardReal');
+ const mode=document.getElementById('workspaceMode');
+ const balance=document.getElementById('balanceMetric');
+ const balanceNote=document.getElementById('balanceNote');
+ const connectionNote=document.getElementById('connectionNote');
+ const positions=document.getElementById('positionsMetric');
+ const positionsNote=document.getElementById('positionsNote');
+ const accountSelect=document.getElementById('balanceAccountSelect');
+ const tradeSelect=document.getElementById('accountType');
+ const risk=document.getElementById('realRiskNotice');
+ if(demoButton){demoButton.classList.toggle('active',selectedType==='demo');demoButton.setAttribute('aria-pressed',String(selectedType==='demo'));}
+ if(realButton){realButton.classList.toggle('active',selectedType==='real');realButton.setAttribute('aria-pressed',String(selectedType==='real'));}
+ if(mode)mode.textContent='TRADING WORKSPACE · '+selectedType.toUpperCase()+' ACCOUNT';
+ if(accountSelect)accountSelect.value=selectedType;
+ if(tradeSelect)tradeSelect.value=selectedType;
+ if(risk)risk.textContent=selectedType==='real'?'REAL ACCOUNT SELECTED · Real-money trades can lose your stake.':'DEMO ACCOUNT SELECTED · Trades use virtual funds.';
+ if(balance)balance.textContent='Loading '+selectedType+' balance…';
+ if(balanceNote)balanceNote.textContent='Requesting the selected account from Deriv';
+ if(connectionNote)connectionNote.textContent='Checking '+selectedType+' account connection…';
+ try{
+  const response=await fetch('/api/deriv/accounts',{cache:'no-store',credentials:'same-origin'});
+  const payload=await response.json();
+  if(!response.ok)throw new Error(payload.error||'Could not retrieve Deriv accounts');
+  const accounts=Array.isArray(payload.data)?payload.data:(payload.data?[payload.data]:[]);
+  const account=accounts.find(item=>String(item.account_type||'').toLowerCase()===selectedType&&String(item.status||'').toLowerCase()==='active');
+  if(!account)throw new Error('No active '+selectedType+' Options account was returned by Deriv.');
+  if(typeof derivAccounts!=='undefined')derivAccounts=accounts;
+  if(typeof selectedBalanceAccount!=='undefined')selectedBalanceAccount=selectedType;
+  const amount=Number(account.balance);
+  if(balance)balance.textContent=Number.isFinite(amount)?amount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+' '+(account.currency||'USD'):'—';
+  if(balanceNote)balanceNote.textContent=selectedType.toUpperCase()+' account balance · '+(account.account_id||'');
+  if(positions)positions.textContent='—';
+  if(positionsNote)positionsNote.textContent='Loading '+selectedType+' open positions…';
+  if(connectionNote)connectionNote.textContent='Deriv authorized · '+selectedType.toUpperCase()+' account selected';
+  if(typeof connectBalanceAccount==='function'){
+   connectBalanceAccount(account);
+  }else{
+   if(positions)positions.textContent='0';
+   if(positionsNote)positionsNote.textContent='Live positions will appear when the account stream is active.';
+  }
+ }catch(error){
+  if(balance)balance.textContent='—';
+  if(balanceNote)balanceNote.textContent=selectedType.toUpperCase()+' account balance unavailable';
+  if(connectionNote)connectionNote.textContent=error.message||'Could not switch Deriv account';
+  if(positions)positions.textContent='—';
+  if(positionsNote)positionsNote.textContent='Account data unavailable';
+  console.error('STRADER account switch:',error);
+ }
+};
+document.getElementById('dashboardDemo')?.addEventListener('click',()=>window.setDashboardAccount('demo'));
+document.getElementById('dashboardReal')?.addEventListener('click',()=>window.setDashboardAccount('real'));
+</script>
+
 </body>
 </html>
