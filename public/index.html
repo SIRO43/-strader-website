@@ -1123,5 +1123,40 @@ document.getElementById('loadMarkupStats')?.addEventListener('click',async()=>{
  }finally{button.disabled=false;}
 });
 </script>
+
+<!-- STRADER_CONNECTION_DISPLAY_FALLBACK: independent connection display recovery -->
+<script>
+(async function straderConnectionDisplayFallback(){
+ const setText=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+ const setColor=(id,value)=>{const el=document.getElementById(id);if(el)el.style.color=value;};
+ try{
+  const sessionResponse=await fetch('/api/session',{cache:'no-store',credentials:'same-origin'});
+  if(!sessionResponse.ok)throw new Error('Session check failed');
+  const session=await sessionResponse.json();
+  if(!session.authenticated)return;
+  setText('connectionMetric','Authorized');
+  setColor('connectionMetric','#00d084');
+  setText('connectionNote','Deriv session verified · loading account');
+  const response=await fetch('/api/deriv/accounts',{cache:'no-store',credentials:'same-origin'});
+  if(!response.ok)throw new Error('Account request failed');
+  const payload=await response.json();
+  const accounts=Array.isArray(payload.data)?payload.data:[];
+  const selected=document.getElementById('balanceAccountSelect');
+  const type=(selected&&selected.value)||'demo';
+  const account=accounts.find(item=>String(item.account_type||'').toLowerCase()===type)||accounts.find(item=>String(item.account_type||'').toLowerCase()==='demo')||accounts[0];
+  if(account){
+   const balance=Number(account.balance);
+   setText('balanceMetric',Number.isFinite(balance)?balance.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+' '+(account.currency||''):'—');
+   setText('balanceNote',String(account.account_type||'').toUpperCase()+' account balance · '+(account.account_id||''));
+   setText('connectionNote','Deriv connected · '+(account.account_type||'').toUpperCase()+' account available');
+   const positions=document.getElementById('positionsMetric');
+   if(positions&&positions.textContent==='—')positions.textContent='0';
+   setText('positionsNote','Live positions update when the account stream is active');
+  }
+ }catch(error){
+  console.warn('STRADER connection display recovery:',error);
+ }
+})();
+</script>
 </body>
 </html>
