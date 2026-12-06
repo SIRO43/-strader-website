@@ -702,7 +702,8 @@ let chartTradePnlTimer=null;
 let chartVisibleTicks=120;
 let chartPointer=null;
 let chartDragStart=null;
-function formatMarketQuote(value,precision){const n=Number(value);const digits=Math.max(0,Math.min(10,Number(precision)||0));return Number.isFinite(n)?n.toFixed(digits):'—';}
+function formatMarketQuote(value,precision){const n=Number(value);const raw=Number(precision);const digits=Number.isFinite(raw)?Math.max(0,Math.min(10,Math.trunc(raw))):2;return Number.isFinite(n)?n.toFixed(digits):'—';}
+function derivDisplayPrice(displayValue,numericValue,precision){if(displayValue!==null&&displayValue!==undefined&&String(displayValue).trim()!==''&&Number.isFinite(Number(displayValue)))return String(displayValue).trim();return formatMarketQuote(numericValue,precision);}
 function chartTimeLabel(value){
  const date=new Date(Number(value||0)*1000);
  if(!Number.isFinite(date.getTime()))return '';
@@ -752,10 +753,11 @@ function drawPriceChart(){
  ctx.fillStyle='#00d084';ctx.beginPath();ctx.arc(lastX,lastY,3.5,0,Math.PI*2);ctx.fill();
  if(chartTradePnl){
   const tone=chartTradePnl.value>0?'#00d084':(chartTradePnl.value<0?'#e34b5b':'#e8edf4');
-  if(Number.isFinite(chartTradePnl.entryPrice)){const ey=yy(chartTradePnl.entryPrice);ctx.setLineDash([5,4]);ctx.strokeStyle='#f4c66a';ctx.beginPath();ctx.moveTo(left,ey);ctx.lineTo(left+pw,ey);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#f4c66a';ctx.font='bold 9px Arial';ctx.textAlign='left';ctx.fillText('ENTRY',left+4,Math.max(top+10,ey-4));}
+  if(Number.isFinite(chartTradePnl.entryPrice)){const ey=yy(chartTradePnl.entryPrice);ctx.setLineDash([5,4]);ctx.strokeStyle='#f4c66a';ctx.beginPath();ctx.moveTo(left,ey);ctx.lineTo(left+pw,ey);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#f4c66a';ctx.font='bold 9px Arial';ctx.textAlign='left';ctx.fillText('ENTRY '+(chartTradePnl.entryDisplay||formatMarketQuote(chartTradePnl.entryPrice,chartTradePnl.precision??digitPipSize)),left+4,Math.max(top+10,ey-4));}
   const markerY=yy(Number.isFinite(chartTradePnl.currentSpot)?chartTradePnl.currentSpot:last.value);
   ctx.strokeStyle=tone;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(left,markerY);ctx.lineTo(left+pw,markerY);ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle=tone;ctx.beginPath();ctx.arc(lastX,markerY,4,0,Math.PI*2);ctx.fill();
+  ctx.font='bold 9px Arial';ctx.textAlign='right';ctx.fillStyle='#dce8f4';ctx.fillText('EXIT '+(chartTradePnl.exitDisplay||formatMarketQuote(chartTradePnl.currentSpot,chartTradePnl.precision??digitPipSize)),left+pw-4,Math.max(top+10,Math.min(top+ph-4,markerY-5)));
   const label=(chartTradePnl.value>0?'+':'-')+Math.abs(chartTradePnl.value).toFixed(2)+' '+chartTradePnl.currency;
   ctx.font='bold 12px Arial';const bw=ctx.measureText(label).width+18,bh=24,bx=Math.max(left+4,Math.min(left+pw-bw-7,lastX-bw-10)),by=Math.max(top,Math.min(top+ph-bh,markerY-bh-8));
   ctx.fillStyle='#07111f';ctx.fillRect(bx,by,bw,bh);ctx.strokeStyle=tone;ctx.lineWidth=1.5;ctx.strokeRect(bx,by,bw,bh);ctx.fillStyle=tone;ctx.textAlign='center';ctx.fillText(label,bx+bw/2,by+16);
@@ -853,6 +855,7 @@ function connectDigitStats(){
  stopDigitConnection();
  digitSamples=[];
  priceSamples=[];
+ digitPipSize=2;
  const current=document.getElementById('priceCurrent');if(current)current.textContent='—';
  const chartStatus=document.getElementById('priceChartStatus');if(chartStatus)chartStatus.textContent='Connecting to live Deriv feed…';
  drawPriceChart();
@@ -889,7 +892,7 @@ function connectDigitStats(){
    return;
   }
   if(data.msg_type==='history'&&data.history){
-   digitPipSize=Number(data.pip_size)||digitPipSize;
+   if(data.pip_size!==undefined&&Number.isInteger(Number(data.pip_size))&&Number(data.pip_size)>=0&&Number(data.pip_size)<=10)digitPipSize=Number(data.pip_size);
    const prices=Array.isArray(data.history.prices)?data.history.prices:[];
    digitSamples=prices.slice(-1000).map(price=>digitFromQuote(price,digitPipSize)).filter(d=>d!==null);
    const times=Array.isArray(data.history.times)?data.history.times:[];priceSamples=prices.map((price,index)=>({value:Number(price),time:Number(times[index])||Date.now()/1000-index})).filter(point=>Number.isFinite(point.value)).slice(-1000);
@@ -903,7 +906,7 @@ function connectDigitStats(){
   }
   if(data.msg_type==='tick'&&data.tick&&data.tick.quote!==undefined){
    lastDigitTickAt=Date.now();
-   digitPipSize=Number(data.tick.pip_size)||digitPipSize;
+   if(data.tick.pip_size!==undefined&&Number.isInteger(Number(data.tick.pip_size))&&Number(data.tick.pip_size)>=0&&Number(data.tick.pip_size)<=10)digitPipSize=Number(data.tick.pip_size);
    recordPriceTick(data.tick.quote,digitPipSize,data.tick.epoch);
    // Feed the strategy engine directly from each fresh Deriv tick; no polling delay.
    straderBotLastTickAt=lastDigitTickAt;
@@ -1208,7 +1211,8 @@ document.getElementById('plan').addEventListener('click',async()=>{
       const spotRaw=contract.exit_tick??contract.current_spot??contract.current_spot_display_value;
       const finalIsProfit=profit>0;
       const finalAmount=finalIsProfit?profit:Number(demoTradeDetails?.stake||contract.buy_price||0);
-      chartTradePnl={value:finalIsProfit?finalAmount:-finalAmount,currency,entryPrice:Number.isFinite(Number(entryRaw))?Number(entryRaw):null,currentSpot:Number.isFinite(Number(spotRaw))?Number(spotRaw):priceSamples.length?priceSamples[priceSamples.length-1].value:null};
+      const entryPrice=Number(entryRaw),exitPrice=Number(spotRaw),tradePrecision=digitPipSize;
+       chartTradePnl={value:finalIsProfit?finalAmount:-finalAmount,currency,entryPrice:Number.isFinite(entryPrice)?entryPrice:null,currentSpot:Number.isFinite(exitPrice)?exitPrice:priceSamples.length?priceSamples[priceSamples.length-1].value:null,entryDisplay:derivDisplayPrice(contract.entry_tick_display_value??contract.entry_spot_display_value,entryRaw,tradePrecision),exitDisplay:derivDisplayPrice(contract.exit_tick_display_value??contract.current_spot_display_value,spotRaw,tradePrecision),precision:tradePrecision};
       if(chartTradePnlTimer)clearTimeout(chartTradePnlTimer);
       drawPriceChart();
       chartTradePnlTimer=setTimeout(()=>{chartTradePnl=null;chartTradePnlTimer=null;drawPriceChart();},3000);
