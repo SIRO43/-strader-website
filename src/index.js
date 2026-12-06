@@ -123,10 +123,32 @@ export default {
       }
       const maxAge = Math.max(60,Math.min(Number(tokenResponse.expires_in)||3600,2592000));
       const tokenCookie = `strader_session=${tokenResponse.access_token}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
+      const expiryCookie = `strader_session_exp=${Date.now()+maxAge*1000}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
       const headers = new Headers({"Cache-Control":"no-store","Content-Type":"text/html; charset=utf-8"});
       headers.append("Set-Cookie", clearState);
       headers.append("Set-Cookie", tokenCookie);
+      headers.append("Set-Cookie", expiryCookie);
       return new Response(htmlPage("Deriv connected","Your Deriv authorization was received successfully. Returning you to your STRADER dashboard…",true),{status:200,headers});
+    }
+
+    if (url.pathname === "/api/bot/session" && request.method === "GET") {
+      const origin = request.headers.get("Origin");
+      const fetchSite = request.headers.get("Sec-Fetch-Site");
+      if ((origin && origin !== url.origin) || fetchSite === "cross-site") {
+        return Response.json({error:"same_origin_required"},{status:403,headers:{"Cache-Control":"no-store"}});
+      }
+      const token = cookieValue(request,"strader_session");
+      const expiry = Number(cookieValue(request,"strader_session_exp") || 0);
+      if (!token || (expiry && Date.now() >= expiry)) {
+        return Response.json({authenticated:false},{status:401,headers:{"Cache-Control":"no-store","Vary":"Cookie"}});
+      }
+      // The official Bot needs its access token in its own browser session.
+      // This endpoint is same-origin only and never returns refresh tokens.
+      return Response.json({
+        authenticated:true,
+        access_token:token,
+        expires_at:expiry || Date.now()+45*60*1000
+      },{headers:{"Cache-Control":"no-store, private","Vary":"Cookie"}});
     }
 
     if (url.pathname === "/api/session" && request.method === "GET") {
