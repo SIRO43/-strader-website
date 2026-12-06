@@ -34,6 +34,18 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Safe official-bot launcher: keep the STRADER dashboard and its OAuth
+    // session isolated; do not copy Deriv access tokens into another app.
+    if ((url.pathname === "/bot" || url.pathname === "/bot/") && request.method === "GET") {
+      return new Response(null, {
+        status: 302,
+        headers: {
+          "Location": "https://app.deriv.com/bot",
+          "Cache-Control": "no-store"
+        }
+      });
+    }
+
     if (url.pathname === "/api/health") {
       return Response.json({ok:true,service:"STRADER",runtime:"cloudflare-worker",derivOAuth:"configured"}, {headers:{"Cache-Control":"no-store"}});
     }
