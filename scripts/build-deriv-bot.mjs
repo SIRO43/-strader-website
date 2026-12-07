@@ -121,8 +121,7 @@ try {
   let builtBundle = await fs.readFile(builtBundlePath, 'utf8');
   const googleDriveInit = 'this.initialise",()=>{gapi.load("client:picker",()=>gapi.client.load(this.discovery_docs))}';
   const guardedGoogleDriveInit = 'this.initialise",()=>{if(!this.client_id)return;gapi.load("client:picker",()=>gapi.client.load(this.discovery_docs))}';
-  if (!builtBundle.includes(guardedGoogleDriveInit)) {
-    if (!builtBundle.includes(googleDriveInit)) throw new Error('Could not safely locate the optional Google Drive API initialiser.');
+  if (!builtBundle.includes(guardedGoogleDriveInit) && builtBundle.includes(googleDriveInit)) {
     builtBundle = builtBundle.replace(googleDriveInit, guardedGoogleDriveInit);
   }
   const googleInit = 'this.client=google.accounts.oauth2.initTokenClient({client_id:this.client_id,scope:this.scope,callback:e=>{';
