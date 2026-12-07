@@ -643,6 +643,7 @@ function straderShowTab(id,button){
 
 <div class="notice"></div>
 <div class="row"><div><label for="accountType">Trading account</label><select id="accountType"><option value="demo" selected>Demo account · virtual funds</option><option value="real">Real account · real money</option></select></div><div><label for="symbol">Market</label><select id="symbol"><option value="R_10">Volatility 10 Index</option><option value="R_25">Volatility 25 Index</option><option value="R_50">Volatility 50 Index</option><option value="R_75">Volatility 75 Index</option><option value="R_100">Volatility 100 Index</option></select></div><div><label for="direction">Deriv contract type</label><select id="direction"><option value="CALL">Rise</option><option value="PUT">Fall</option><option value="DIGITOVER">Over</option><option value="DIGITUNDER">Under</option></select></div><div><label for="stake">Stake amount (USD)</label><input id="stake" type="number" min="0.35" max="10" step="0.01" value="1"></div><div><label for="duration">Duration (ticks)</label><input id="duration" type="number" min="1" max="10" step="1" value="5"></div><div id="barrierField" style="display:none"><label for="barrier">Prediction digit (0–9)</label><input id="barrier" type="number" min="0" max="9" step="1" value="5"></div><div id="growthField" style="display:none"><label for="growthRate">Accumulator growth rate</label><select id="growthRate"><option value="0.01">1%</option><option value="0.02">2%</option><option value="0.03" selected>3%</option><option value="0.04">4%</option><option value="0.05">5%</option></select></div></div>
+<div class="muted" id="contractAvailability" aria-live="polite">Checking available contracts for this market…</div>
 <button class="action buy-green" id="plan" type="button">BUY</button>
 <div class="notice" id="realRiskNotice">Demo is selected by default. Real trades use your actual Deriv balance and can lose money.</div>
 <div class="notice" id="planresult">Choose your account and contract, then tap BUY to place the trade.</div>
@@ -1623,8 +1624,45 @@ document.getElementById('accountType').addEventListener('change',()=>{
  document.getElementById('realRiskNotice').textContent=real?'REAL ACCOUNT SELECTED · Orders execute on your Deriv real balance and can lose money.':'DEMO ACCOUNT SELECTED · Orders use virtual funds.';
 });
 document.getElementById('direction').addEventListener('change',()=>{updateBarrierField();updateTradeButton();});
-document.getElementById('symbol').addEventListener('change',loadDerivContractTypes);
+document.getElementById('symbol').addEventListener('change',()=>{loadDerivContractTypes();refreshContractAvailability();});
 loadDerivContractTypes();
+refreshContractAvailability();
+let contractLookupSocket=null;
+let contractLookupSequence=6500;
+function refreshContractAvailability(){
+ const symbol=document.getElementById('symbol')?.value;
+ const select=document.getElementById('direction');
+ const status=document.getElementById('contractAvailability');
+ if(!symbol||!select)return;
+ if(contractLookupSocket){try{contractLookupSocket.close()}catch(e){}contractLookupSocket=null;}
+ const requestId=++contractLookupSequence;
+ if(status)status.textContent='Checking contracts available for '+symbol+'…';
+ let socket;
+ try{socket=new WebSocket('wss://api.derivws.com/trading/v1/options/ws/public');contractLookupSocket=socket;}
+ catch(error){if(status)status.textContent='Live contract availability could not be checked. Unsupported contracts may be rejected.';return;}
+ const timeout=setTimeout(()=>{if(contractLookupSocket===socket){contractLookupSocket=null;try{socket.close()}catch(e){}if(status)status.textContent='Deriv contract lookup timed out. Try changing market or refresh.';}},8000);
+ socket.onopen=()=>socket.send(JSON.stringify({contracts_for:symbol,req_id:requestId}));
+ socket.onmessage=event=>{
+  let payload;try{payload=JSON.parse(event.data)}catch(e){return;}
+  if(payload.req_id!==requestId)return;
+  clearTimeout(timeout);
+  if(payload.error||!payload.contracts_for||!Array.isArray(payload.contracts_for.available)){
+   if(status)status.textContent='Deriv could not confirm contract availability for '+symbol+'.';
+   try{socket.close()}catch(e){}if(contractLookupSocket===socket)contractLookupSocket=null;return;
+  }
+  const available=new Set(payload.contracts_for.available.map(item=>String(item.contract_type||'').toUpperCase()));
+  Array.from(select.options).forEach(option=>{option.disabled=!available.has(option.value);});
+  if(select.selectedOptions[0]?.disabled){
+   const first=Array.from(select.options).find(option=>!option.disabled);
+   if(first){select.value=first.value;updateBarrierField();updateTradeButton();}
+  }
+  const count=Array.from(select.options).filter(option=>!option.disabled).length;
+  if(status)status.textContent=count+' of '+select.options.length+' STRADER contract types available on '+symbol+' · verified with Deriv.';
+  try{socket.close()}catch(e){}if(contractLookupSocket===socket)contractLookupSocket=null;
+ };
+ socket.onerror=()=>{clearTimeout(timeout);if(status)status.textContent='Could not reach Deriv contract lookup. Check your connection.';if(contractLookupSocket===socket)contractLookupSocket=null;};
+ socket.onclose=()=>{clearTimeout(timeout);if(contractLookupSocket===socket)contractLookupSocket=null;};
+}
 function proposalExtraParams(direction,barrier){
  const extra={};
  if(['DIGITOVER','DIGITUNDER','DIGITMATCH','DIGITDIFF'].includes(direction))extra.barrier=String(barrier);
@@ -1676,7 +1714,7 @@ document.getElementById('plan').addEventListener('click',async()=>{
   };
   demoTradeSocket.onmessage=(event)=>{
    let message;try{message=JSON.parse(event.data)}catch(e){return}
-   if(message.error){finishDemoTrade('Deriv rejected the request: '+message.error.message+'. You can try BUY again.');return;}
+   if(message.error){const detail=[message.error.code,message.error.message].filter(Boolean).join(' · ');finishDemoTrade('Deriv rejected '+(message.req_id===74?'the purchase':message.req_id===73?'the price proposal':'the trading request')+': '+(detail||'Unknown Deriv error')+' · '+selectedContractName()+' on '+document.getElementById('symbol').value+'. No further request was sent.');return;}
    if(message.req_id===73||message.msg_type==='proposal'||message.proposal){
     const proposal=message.proposal;
     if(!proposal||!proposal.id||!Number.isFinite(Number(proposal.ask_price))){finishDemoTrade('Deriv did not return a usable current quote. No purchase was sent.');return;}
