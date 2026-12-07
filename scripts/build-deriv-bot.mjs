@@ -131,22 +131,20 @@ try {
     if (!builtBundle.includes(googleInit)) throw new Error('Could not safely locate the optional Google Drive OAuth initialiser.');
     builtBundle = builtBundle.replace(googleInit, guardedGoogleInit);
   }
-  // The STRADER Bot is hosted below /bot/. Its runtime resolves async chunks
-  // against the origin root, so retain the bot directory in each chunk path.
-  // Do not add a leading slash: Webpack prepends its root publicPath.
-  const asyncAssetPathPatches = [
-    ['d.u=e=>"/bot/static/js/async/"', 'd.u=e=>"bot/static/js/async/"'],
-    ['d.miniCssF=e=>"/bot/static/css/async/"', 'd.miniCssF=e=>"bot/static/css/async/"'],
-    ['d.u=e=>"static/js/async/"', 'd.u=e=>"bot/static/js/async/"'],
-    ['d.miniCssF=e=>"static/css/async/"', 'd.miniCssF=e=>"bot/static/css/async/"']
-  ];
-  for (const [prefixed, relative] of asyncAssetPathPatches) {
-    if (builtBundle.includes(prefixed)) {
-      builtBundle = builtBundle.replace(prefixed, relative);
-    } else if (!builtBundle.includes(relative)) {
-      throw new Error('Could not safely locate async asset path; expected either ' + prefixed + ' or ' + relative + '.');
+  // Normalize Webpack's async chunk directory regardless of minifier variable names.
+  // The app is mounted at /bot/, while Webpack's runtime public path resolves from /.
+  // Use absolute /bot/ URLs so lazy-loaded JS and CSS always target the mounted app.
+  const normalizeAsyncAssetPath = (assetType) => {
+    const marker = 'static/' + assetType + '/async/';
+    const escaped = marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp('(["\\'])/?(?:bot/)?' + escaped + '(["\\'])', 'g');
+    builtBundle = builtBundle.replace(pattern, '$1/bot/' + marker + '$2');
+    if (!builtBundle.includes('/bot/' + marker)) {
+      throw new Error('Could not safely locate the async ' + assetType + ' asset path in the built Bot bundle.');
     }
-  }
+  };
+  normalizeAsyncAssetPath('js');
+  normalizeAsyncAssetPath('css');
   await fs.writeFile(builtBundlePath, builtBundle);
 
   const originalBundleName = builtAppBundle;
