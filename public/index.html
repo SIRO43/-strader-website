@@ -1626,7 +1626,6 @@ document.getElementById('accountType').addEventListener('change',()=>{
 document.getElementById('direction').addEventListener('change',()=>{updateBarrierField();updateTradeButton();});
 document.getElementById('symbol').addEventListener('change',()=>{loadDerivContractTypes();refreshContractAvailability();});
 loadDerivContractTypes();
-refreshContractAvailability();
 let contractLookupSocket=null;
 let contractLookupSequence=6500;
 function refreshContractAvailability(){
@@ -1663,6 +1662,7 @@ function refreshContractAvailability(){
  socket.onerror=()=>{clearTimeout(timeout);if(status)status.textContent='Could not reach Deriv contract lookup. Check your connection.';if(contractLookupSocket===socket)contractLookupSocket=null;};
  socket.onclose=()=>{clearTimeout(timeout);if(contractLookupSocket===socket)contractLookupSocket=null;};
 }
+refreshContractAvailability();
 function proposalExtraParams(direction,barrier){
  const extra={};
  if(['DIGITOVER','DIGITUNDER','DIGITMATCH','DIGITDIFF'].includes(direction))extra.barrier=String(barrier);
