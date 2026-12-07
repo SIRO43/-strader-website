@@ -24,6 +24,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Build official Deriv Bot assets
+        run: npm run build:bot
+
       - name: Normalize Cloudflare API token
         shell: bash
         run: |
