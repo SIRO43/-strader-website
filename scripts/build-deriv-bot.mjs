@@ -131,13 +131,14 @@ try {
     if (!builtBundle.includes(googleInit)) throw new Error('Could not safely locate the optional Google Drive OAuth initialiser.');
     builtBundle = builtBundle.replace(googleInit, guardedGoogleInit);
   }
-  // Webpack combines d.p (the /bot/ public path) with these chunk paths.
-  // Keep chunk paths relative so /bot/ is applied exactly once. Different
-  // upstream builds may emit either relative paths (expected) or an already
-  // prefixed /bot path; normalize both forms and fail only on unknown output.
+  // The STRADER Bot is hosted below /bot/. Its runtime resolves async chunks
+  // against the origin root, so retain the bot directory in each chunk path.
+  // Do not add a leading slash: Webpack prepends its root publicPath.
   const asyncAssetPathPatches = [
-    ['d.u=e=>"/bot/static/js/async/"', 'd.u=e=>"static/js/async/"'],
-    ['d.miniCssF=e=>"/bot/static/css/async/"', 'd.miniCssF=e=>"static/css/async/"']
+    ['d.u=e=>"/bot/static/js/async/"', 'd.u=e=>"bot/static/js/async/"'],
+    ['d.miniCssF=e=>"/bot/static/css/async/"', 'd.miniCssF=e=>"bot/static/css/async/"'],
+    ['d.u=e=>"static/js/async/"', 'd.u=e=>"bot/static/js/async/"'],
+    ['d.miniCssF=e=>"static/css/async/"', 'd.miniCssF=e=>"bot/static/css/async/"']
   ];
   for (const [prefixed, relative] of asyncAssetPathPatches) {
     if (builtBundle.includes(prefixed)) {
