@@ -131,15 +131,16 @@ try {
     if (!builtBundle.includes(googleInit)) throw new Error('Could not safely locate the optional Google Drive OAuth initialiser.');
     builtBundle = builtBundle.replace(googleInit, guardedGoogleInit);
   }
-  // Normalize Webpack's async chunk directory regardless of minifier variable names.
-  // The app is mounted at /bot/, while Webpack's runtime public path resolves from /.
-  // Use absolute /bot/ URLs so lazy-loaded JS and CSS always target the mounted app.
+  // Webpack already prefixes chunk filenames with its public path (/bot/).
+  // Keep async chunk filenames relative so the final URL is /bot/static/... .
+  // An absolute /bot/static filename is incorrectly joined to the public path
+  // and can resolve outside STRADER (for example, https://bot/static/...).
   const normalizeAsyncAssetPath = (assetType) => {
     const marker = 'static/' + assetType + '/async/';
-    const escaped = marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escaped = marker.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');
     const pattern = new RegExp(`(["'])/?(?:bot/)?${escaped}(["'])`, 'g');
-    builtBundle = builtBundle.replace(pattern, '$1/bot/' + marker + '$2');
-    if (!builtBundle.includes('/bot/' + marker)) {
+    builtBundle = builtBundle.replace(pattern, '$1' + marker + '$2');
+    if (!builtBundle.includes(marker)) {
       throw new Error('Could not safely locate the async ' + assetType + ' asset path in the built Bot bundle.');
     }
   };
