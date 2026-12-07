@@ -58,9 +58,10 @@ window.__STRADER_AUTH_READY = (async function () {
     const selectedAccount = accounts.find(account =>
       account.account_id === currentLoginId && account.status === 'active'
     );
-    const isDemoAccount = account => String(account.account_type || '').toLowerCase() === 'demo' || account.account_id.startsWith('VRT') || account.account_id.startsWith('VRTC');
-    const activeAccount = selectedAccount || accounts.find(account => account.status === 'active' && isDemoAccount(account)) || accounts.find(account => account.status === 'active') || accounts[0];
-    if (!activeAccount || !activeAccount.account_id) return false;
+    const isDemoAccount = account => String(account.account_type || '').toLowerCase() === 'demo' || String(account.account_id || '').startsWith('VRT') || String(account.account_id || '').startsWith('VRTC');
+    const activeAccounts = accounts.filter(account => account && account.status === 'active' && account.account_id);
+    const activeAccount = selectedAccount || activeAccounts.find(isDemoAccount) || activeAccounts[0];
+    if (!activeAccount) return false;
 
     // Preserve STRADER's selected account. Only choose a default when the
     // existing selection is missing or no longer active in the Deriv account list.
