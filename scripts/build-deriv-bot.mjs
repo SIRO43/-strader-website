@@ -110,6 +110,24 @@ try {
   }
 
 
+  // Google Drive is optional in STRADER. The upstream Bot template currently
+  // leaves its Google OAuth client_id undefined, then initialises Google Identity
+  // Services unconditionally during startup. Guard that optional integration so
+  // it cannot reject the Bot app before the user can trade.
+  const builtJsDirectory = path.join(temp, 'dist', 'static', 'js');
+  const builtJsFiles = await fs.readdir(builtJsDirectory);
+  const builtAppBundle = builtJsFiles.find(file => /^index\\..+\\.js$/.test(file));
+  if (!builtAppBundle) throw new Error('Could not locate the built Bot app bundle for the Google Drive guard.');
+  const builtBundlePath = path.join(builtJsDirectory, builtAppBundle);
+  let builtBundle = await fs.readFile(builtBundlePath, 'utf8');
+  const googleInit = 'this.client=google.accounts.oauth2.initTokenClient({client_id:this.client_id,scope:this.scope,callback:e=>{';
+  const guardedGoogleInit = 'if(!this.client_id)return;this.client=google.accounts.oauth2.initTokenClient({client_id:this.client_id,scope:this.scope,callback:e=>{';
+  if (!builtBundle.includes(guardedGoogleInit)) {
+    if (!builtBundle.includes(googleInit)) throw new Error('Could not safely locate the optional Google Drive OAuth initialiser.');
+    builtBundle = builtBundle.replace(googleInit, guardedGoogleInit);
+    await fs.writeFile(builtBundlePath, builtBundle);
+  }
+
   await fs.access(builtIndex);
   const destination = path.join(ROOT, 'public', 'bot');
   await fs.rm(destination, { recursive: true, force: true });
