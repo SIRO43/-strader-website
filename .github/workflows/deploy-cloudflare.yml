@@ -37,6 +37,22 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
+      - name: Verify Cloudflare API token
+        shell: bash
+        run: |
+          response="$(curl --silent --show-error --fail-with-body \\
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \\
+            -H "Content-Type: application/json" \\
+            https://api.cloudflare.com/client/v4/user/tokens/verify)"
+          printf '%s' "$response" | jq -e '.success == true and .result.status == "active"' >/dev/null || {
+            echo "Cloudflare rejected the API token or it is not active. Replace the repository secret CLOUDFLARE_API_TOKEN with an active API token (not the token ID or a Global API Key)."
+            printf '%s' "$response" | jq -r '.errors[]?.message // empty'
+            exit 1
+          }
+          echo "Cloudflare API token verified as active."
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
       - name: Deploy Worker and static assets
         run: npx --yes wrangler@4 deploy
         env:
