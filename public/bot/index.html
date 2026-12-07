@@ -50,7 +50,8 @@ window.__STRADER_AUTH_READY = (async function () {
     });
     if (!accountsResponse.ok) return false;
     const accountsPayload = await accountsResponse.json();
-    const accounts = Array.isArray(accountsPayload.data) ? accountsPayload.data : [];
+    const accountData = accountsPayload && accountsPayload.data;
+    const accounts = Array.isArray(accountData) ? accountData : (accountData && typeof accountData === 'object' ? [accountData] : []);
     if (!accounts.length) return false;
 
     const currentLoginId = localStorage.getItem('active_loginid');
