@@ -130,6 +130,18 @@ try {
     if (!builtBundle.includes(googleInit)) throw new Error('Could not safely locate the optional Google Drive OAuth initialiser.');
     builtBundle = builtBundle.replace(googleInit, guardedGoogleInit);
   }
+  // Webpack's async chunk loaders emit paths relative to the site root.
+  // The Bot is hosted below /bot/, so make both JS and CSS chunk URLs absolute.
+  const asyncAssetPathPatches = [
+    ['d.u=e=>"static/js/async/"', 'd.u=e=>"/bot/static/js/async/"'],
+    ['d.miniCssF=e=>"static/css/async/"', 'd.miniCssF=e=>"/bot/static/css/async/"']
+  ];
+  for (const [from, to] of asyncAssetPathPatches) {
+    if (!builtBundle.includes(from)) {
+      throw new Error('Could not safely locate async asset path ' + from + '; refusing an unsafe patch.');
+    }
+    builtBundle = builtBundle.replace(from, to);
+  }
   await fs.writeFile(builtBundlePath, builtBundle);
 
   const originalBundleName = builtAppBundle;
