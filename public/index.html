@@ -1631,7 +1631,7 @@ let contractLookupSequence=6500;
 let availableContractDetails=new Map();
 let selectedDurationUnit='t',selectedDurationMin=1,selectedDurationMax=10;
 function parseContractDuration(value){
- const match=String(value||'').trim().match(/^(\\d+)([smhd t])$/i);
+ const match=String(value||'').trim().match(/^(\d+)([smhdt])$/i);
  if(!match)return null;
  const amount=Number(match[1]),unit=match[2].toLowerCase();
  const factors={s:1,m:60,h:3600,d:86400,t:1};
@@ -1659,6 +1659,7 @@ function refreshContractAvailability(){
  const select=document.getElementById('direction');
  const status=document.getElementById('contractAvailability');
  if(!symbol||!select)return;
+ availableContractDetails=new Map();
  if(contractLookupSocket){try{contractLookupSocket.close()}catch(e){}contractLookupSocket=null;}
  const requestId=++contractLookupSequence;
  if(status)status.textContent='Checking contracts available for '+symbol+'…';
