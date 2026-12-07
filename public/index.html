@@ -1641,7 +1641,7 @@ function applyContractDuration(contract){
  const input=document.getElementById('duration'),label=document.getElementById('durationLabel');
  if(!input)return;
  const min=parseContractDuration(contract?.min_contract_duration),max=parseContractDuration(contract?.max_contract_duration);
- if(!min||!max||min.unit==='t'!== (max.unit==='t')){
+ if(!min||!max||((min.unit==='t') !== (max.unit==='t'))){
   selectedDurationUnit='t';selectedDurationMin=1;selectedDurationMax=10;
   input.min='1';input.max='10';input.value='5';if(label)label.textContent='Duration (ticks)';return;
  }
@@ -1716,6 +1716,7 @@ document.getElementById('plan').addEventListener('click',async()=>{
  const symbol=document.getElementById('symbol').value;
  const direction=document.getElementById('direction').value;
  const barrier=Number(document.getElementById('barrier').value);
+ if(!direction||document.getElementById('direction').selectedOptions[0]?.disabled){setDemoMessage('Deriv does not currently offer this contract on the selected market. Choose an enabled contract type.');return;}
  const button=document.getElementById('plan');
  if(!Number.isFinite(stake)||stake<0.35||stake>10||!Number.isInteger(duration)||duration<selectedDurationMin||duration>selectedDurationMax){
   setDemoMessage('Enter a stake from $0.35 to $10 and a whole-number duration from '+selectedDurationMin+' to '+selectedDurationMax+' '+(selectedDurationUnit==='t'?'ticks':'seconds')+'.');return;
