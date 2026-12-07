@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 
 const ROOT = process.cwd();
 const UPSTREAM_COMMIT = 'da24196175b5a11088d8b982dd4abe83a13a198c';
@@ -148,7 +149,8 @@ try {
   await fs.writeFile(builtBundlePath, builtBundle);
 
   const originalBundleName = builtAppBundle;
-  const cacheBustedBundleName = 'index.strader.js';
+  const bundleHash = createHash('sha256').update(builtBundle).digest('hex').slice(0, 12);
+  const cacheBustedBundleName = 'index.strader.' + bundleHash + '.js';
   await fs.rename(builtBundlePath, path.join(builtJsDirectory, cacheBustedBundleName));
   builtHtml = builtHtml.replaceAll('/bot/static/js/' + originalBundleName, '/bot/static/js/' + cacheBustedBundleName);
   await fs.writeFile(builtIndex, builtHtml);
