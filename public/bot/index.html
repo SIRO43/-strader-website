@@ -116,7 +116,7 @@ window.__STRADER_AUTH_READY = (async function () {
   }, true);
   window.addEventListener('unhandledrejection', function (event) {
     var reason = event.reason;
-    report('Unhandled promise rejection', reason && (reason.stack || reason.message) || String(reason));
+    report('Unhandled promise rejection', reason && ((reason.message || String(reason)) + (reason.stack ? '\n' + reason.stack : '')) || String(reason));
   });
   document.addEventListener('click', function (event) {
     var button = event.target && event.target.closest ? event.target.closest('button,[role="button"]') : null;
