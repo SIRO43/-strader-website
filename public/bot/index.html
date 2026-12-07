@@ -106,7 +106,11 @@ window.__STRADER_AUTH_READY = (async function () {
     panel.append(heading, detailNode, reload);
   }
   window.addEventListener('error', function (event) {
-    report('JavaScript error', (event.message || 'Unknown error') + (event.filename ? '\n' + event.filename + ':' + event.lineno + ':' + event.colno : ''));
+    var target = event.target;
+    var detail = event.message || (event.error && (event.error.stack || event.error.message)) || '';
+    if (target && target !== window) detail += (detail ? '\n' : '') + 'Resource: ' + (target.tagName || 'unknown') + ' ' + (target.src || target.href || target.currentSrc || 'unknown URL');
+    if (event.filename) detail += (detail ? '\n' : '') + event.filename + ':' + event.lineno + ':' + event.colno;
+    report('JavaScript error', detail || ('Error event with no message; type=' + event.type + ', target=' + (target && target.tagName || 'window')));
   }, true);
   window.addEventListener('unhandledrejection', function (event) {
     var reason = event.reason;
