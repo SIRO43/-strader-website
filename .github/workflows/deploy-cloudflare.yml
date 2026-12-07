@@ -1,5 +1,6 @@
 name: Deploy STRADER to Cloudflare Workers
 
+# Deployment workflow: a push to main publishes the current STRADER Bot build.
 on:
   push:
     branches: [main]
