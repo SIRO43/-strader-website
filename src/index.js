@@ -46,6 +46,14 @@ export default {
       });
     }
 
+    if ((url.pathname === "/bot/" || url.pathname === "/bot/index.html") && request.method === "GET") {
+      url.pathname = "/bot/index.html";
+      const response = await env.ASSETS.fetch(new Request(url.toString(), request));
+      const headers = new Headers(response.headers);
+      headers.set("Cache-Control", "no-store");
+      return new Response(response.body, { status: response.status, headers });
+    }
+
     if (url.pathname === "/api/health") {
       return Response.json({ok:true,service:"STRADER",runtime:"cloudflare-worker",derivOAuth:"configured"}, {headers:{"Cache-Control":"no-store"}});
     }
