@@ -1750,7 +1750,10 @@ document.getElementById('plan').addEventListener('click',async()=>{
    if(!demoTradeSocket||demoTradeSocket.readyState!==WebSocket.OPEN)return;
    demoTradeSocket.send(JSON.stringify({proposal:1,amount:stake,basis:'stake',contract_type:direction,...proposalExtraParams(direction,barrier),currency:demoTradeCurrency,duration,duration_unit:selectedDurationUnit,underlying_symbol:symbol,req_id:73}));
   };
-  demoTradeSocket.onopen=sendTradeProposal;
+  // Reused sockets are already OPEN, so onopen will not fire again.
+  // Send immediately on an open connection; wait for onopen only during a new connection.
+  if(demoTradeSocket.readyState===WebSocket.OPEN)sendTradeProposal();
+  else demoTradeSocket.onopen=sendTradeProposal;
   demoTradeSocket.onmessage=(event)=>{
    let message;try{message=JSON.parse(event.data)}catch(e){return}
    if(message.error){const detail=[message.error.code,message.error.message].filter(Boolean).join(' · ');finishDemoTrade('Deriv rejected '+(message.req_id===74?'the purchase':message.req_id===73?'the price proposal':'the trading request')+': '+(detail||'Unknown Deriv error')+' · '+selectedContractName()+' on '+document.getElementById('symbol').value+'. No further request was sent.');return;}
