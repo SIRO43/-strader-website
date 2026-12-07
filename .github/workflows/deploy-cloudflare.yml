@@ -50,8 +50,6 @@ jobs:
             exit 1
           }
           echo "Cloudflare API token verified as active."
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
       - name: Deploy Worker and static assets
         run: npx --yes wrangler@4 deploy
