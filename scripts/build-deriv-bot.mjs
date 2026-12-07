@@ -86,7 +86,6 @@ try {
   // requires both auth_info and its account list before its WebSocket starts.
   const sessionBootstrap = "<script>\nwindow.__STRADER_AUTH_READY = (async function () {\n  try {\n    const response = await fetch('/api/bot/session', { credentials: 'same-origin', cache: 'no-store' });\n    if (!response.ok) return false;\n    const session = await response.json();\n    if (!session.access_token) return false;\n\n    const accountsResponse = await fetch('https://api.derivws.com/trading/v1/options/accounts', {\n      headers: { Authorization: 'Bearer ' + session.access_token },\n      cache: 'no-store'\n    });\n    if (!accountsResponse.ok) return false;\n    const accountsPayload = await accountsResponse.json();\n    const accounts = Array.isArray(accountsPayload.data) ? accountsPayload.data : [];\n    if (!accounts.length) return false;\n\n    const activeAccount = accounts.find(account => account.status === 'active') || accounts[0];\n    if (!activeAccount.account_id) return false;\n\n    sessionStorage.setItem('auth_info', JSON.stringify({\n      access_token: session.access_token,\n      token_type: 'bearer',\n      expires_at: session.expires_at,\n      scope: 'trade account_manage application_read'\n    }));\n    sessionStorage.setItem('deriv_accounts', JSON.stringify(accounts));\n    localStorage.setItem('active_loginid', activeAccount.account_id);\n    localStorage.setItem('account_type',\n      activeAccount.account_id.startsWith('VRT') || activeAccount.account_id.startsWith('VRTC') ? 'demo' : 'real'\n    );\n    return true;\n  } catch (error) {\n    console.warn('STRADER session reuse unavailable; standard Bot login remains available.');\n    return false;\n  }\n})();\n</script>";
   let builtHtml = await fs.readFile(builtIndex, 'utf8');
-  builtHtml = builtHtml.replaceAll('/bot/static/js/' + originalBundleName, '/bot/static/js/' + cacheBustedBundleName);
 
   if (!builtHtml.includes('window.__STRADER_AUTH_READY')) {
     builtHtml = builtHtml.replace('</head>', sessionBootstrap + '\n</head>');
@@ -117,10 +116,8 @@ try {
   // Services unconditionally during startup. Guard that optional integration so
   // it cannot reject the Bot app before the user can trade.
   const builtJsDirectory = path.join(temp, 'dist', 'static', 'js');
-  const builtJsFiles = await fs.readdir(builtJsDirectory);
-  const builtAppBundle = builtJsFiles.find(file => /^index\\..+\\.js$/.test(file));
-  if (!builtAppBundle) throw new Error('Could not locate the built Bot app bundle for the Google Drive guard.');
-  const builtBundlePath = path.join(builtJsDirectory, builtAppBundle);
+  const builtAppBundle = appBundle;
+  const builtBundlePath = bundlePath;
   let builtBundle = await fs.readFile(builtBundlePath, 'utf8');
   const googleDriveInit = 'this.initialise",()=>{gapi.load("client:picker",()=>gapi.client.load(this.discovery_docs))}';
   const guardedGoogleDriveInit = 'this.initialise",()=>{if(!this.client_id)return;gapi.load("client:picker",()=>gapi.client.load(this.discovery_docs))}';
@@ -139,6 +136,8 @@ try {
   const originalBundleName = builtAppBundle;
   const cacheBustedBundleName = 'index.strader.js';
   await fs.rename(builtBundlePath, path.join(builtJsDirectory, cacheBustedBundleName));
+  builtHtml = builtHtml.replaceAll('/bot/static/js/' + originalBundleName, '/bot/static/js/' + cacheBustedBundleName);
+  await fs.writeFile(builtIndex, builtHtml);
 
   await fs.access(builtIndex);
   const destination = path.join(ROOT, 'public', 'bot');
