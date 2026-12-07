@@ -130,17 +130,20 @@ try {
     if (!builtBundle.includes(googleInit)) throw new Error('Could not safely locate the optional Google Drive OAuth initialiser.');
     builtBundle = builtBundle.replace(googleInit, guardedGoogleInit);
   }
-  // Webpack's async chunk loaders emit paths relative to the site root.
-  // The Bot is hosted below /bot/, so make both JS and CSS chunk URLs absolute.
+  // Webpack combines d.p (the /bot/ public path) with these chunk paths.
+  // Keep chunk paths relative so /bot/ is applied exactly once. Different
+  // upstream builds may emit either relative paths (expected) or an already
+  // prefixed /bot path; normalize both forms and fail only on unknown output.
   const asyncAssetPathPatches = [
     ['d.u=e=>"/bot/static/js/async/"', 'd.u=e=>"static/js/async/"'],
     ['d.miniCssF=e=>"/bot/static/css/async/"', 'd.miniCssF=e=>"static/css/async/"']
   ];
-  for (const [from, to] of asyncAssetPathPatches) {
-    if (!builtBundle.includes(from)) {
-      throw new Error('Could not safely locate async asset path ' + from + '; refusing an unsafe patch.');
+  for (const [prefixed, relative] of asyncAssetPathPatches) {
+    if (builtBundle.includes(prefixed)) {
+      builtBundle = builtBundle.replace(prefixed, relative);
+    } else if (!builtBundle.includes(relative)) {
+      throw new Error('Could not safely locate async asset path; expected either ' + prefixed + ' or ' + relative + '.');
     }
-    builtBundle = builtBundle.replace(from, to);
   }
   await fs.writeFile(builtBundlePath, builtBundle);
 
