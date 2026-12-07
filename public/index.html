@@ -642,7 +642,7 @@ function straderShowTab(id,button){
 </div>
 
 <div class="notice"></div>
-<div class="row"><div><label for="accountType">Trading account</label><select id="accountType"><option value="demo" selected>Demo account · virtual funds</option><option value="real">Real account · real money</option></select></div><div><label for="symbol">Market</label><select id="symbol"><option value="R_10">Volatility 10 Index</option><option value="R_25">Volatility 25 Index</option><option value="R_50">Volatility 50 Index</option><option value="R_75">Volatility 75 Index</option><option value="R_100">Volatility 100 Index</option></select></div><div><label for="direction">Deriv contract type</label><select id="direction"><option value="CALL">Rise</option><option value="PUT">Fall</option><option value="DIGITOVER">Over</option><option value="DIGITUNDER">Under</option></select></div><div><label for="stake">Stake amount (USD)</label><input id="stake" type="number" min="0.35" max="10" step="0.01" value="1"></div><div><label for="duration">Duration (ticks)</label><input id="duration" type="number" min="1" max="10" step="1" value="5"></div><div id="barrierField" style="display:none"><label for="barrier">Prediction digit (0–9)</label><input id="barrier" type="number" min="0" max="9" step="1" value="5"></div><div id="growthField" style="display:none"><label for="growthRate">Accumulator growth rate</label><select id="growthRate"><option value="0.01">1%</option><option value="0.02">2%</option><option value="0.03" selected>3%</option><option value="0.04">4%</option><option value="0.05">5%</option></select></div></div>
+<div class="row"><div><label for="accountType">Trading account</label><select id="accountType"><option value="demo" selected>Demo account · virtual funds</option><option value="real">Real account · real money</option></select></div><div><label for="symbol">Market</label><select id="symbol"><option value="R_10">Volatility 10 Index</option><option value="R_25">Volatility 25 Index</option><option value="R_50">Volatility 50 Index</option><option value="R_75">Volatility 75 Index</option><option value="R_100">Volatility 100 Index</option></select></div><div><label for="direction">Deriv contract type</label><select id="direction"><option value="CALL">Rise</option><option value="PUT">Fall</option><option value="DIGITOVER">Over</option><option value="DIGITUNDER">Under</option></select></div><div><label for="stake">Stake amount (USD)</label><input id="stake" type="number" min="0.35" max="10" step="0.01" value="1"></div><div><label for="duration" id="durationLabel">Duration (ticks)</label><input id="duration" type="number" min="1" max="10" step="1" value="5"></div><div id="barrierField" style="display:none"><label for="barrier">Prediction digit (0–9)</label><input id="barrier" type="number" min="0" max="9" step="1" value="5"></div><div id="growthField" style="display:none"><label for="growthRate">Accumulator growth rate</label><select id="growthRate"><option value="0.01">1%</option><option value="0.02">2%</option><option value="0.03" selected>3%</option><option value="0.04">4%</option><option value="0.05">5%</option></select></div></div>
 <div class="muted" id="contractAvailability" aria-live="polite">Checking available contracts for this market…</div>
 <button class="action buy-green" id="plan" type="button">BUY</button>
 <div class="notice" id="realRiskNotice">Demo is selected by default. Real trades use your actual Deriv balance and can lose money.</div>
@@ -1623,11 +1623,37 @@ document.getElementById('accountType').addEventListener('change',()=>{
  setDashboardAccount(real?'real':'demo');
  document.getElementById('realRiskNotice').textContent=real?'REAL ACCOUNT SELECTED · Orders execute on your Deriv real balance and can lose money.':'DEMO ACCOUNT SELECTED · Orders use virtual funds.';
 });
-document.getElementById('direction').addEventListener('change',()=>{updateBarrierField();updateTradeButton();});
+document.getElementById('direction').addEventListener('change',()=>{updateBarrierField();updateTradeButton();applyContractDuration(availableContractDetails.get(document.getElementById('direction').value));});
 document.getElementById('symbol').addEventListener('change',()=>{loadDerivContractTypes();refreshContractAvailability();});
 loadDerivContractTypes();
 let contractLookupSocket=null;
 let contractLookupSequence=6500;
+let availableContractDetails=new Map();
+let selectedDurationUnit='t',selectedDurationMin=1,selectedDurationMax=10;
+function parseContractDuration(value){
+ const match=String(value||'').trim().match(/^(\\d+)([smhd t])$/i);
+ if(!match)return null;
+ const amount=Number(match[1]),unit=match[2].toLowerCase();
+ const factors={s:1,m:60,h:3600,d:86400,t:1};
+ return Number.isFinite(amount)&&amount>0?{amount,unit,seconds:amount*factors[unit]}:null;
+}
+function applyContractDuration(contract){
+ const input=document.getElementById('duration'),label=document.getElementById('durationLabel');
+ if(!input)return;
+ const min=parseContractDuration(contract?.min_contract_duration),max=parseContractDuration(contract?.max_contract_duration);
+ if(!min||!max||min.unit==='t'!== (max.unit==='t')){
+  selectedDurationUnit='t';selectedDurationMin=1;selectedDurationMax=10;
+  input.min='1';input.max='10';input.value='5';if(label)label.textContent='Duration (ticks)';return;
+ }
+ selectedDurationUnit=min.unit==='t'?'t':'s';
+ selectedDurationMin=min.unit==='t'?min.amount:Math.ceil(min.seconds);
+ selectedDurationMax=max.unit==='t'?max.amount:Math.floor(max.seconds);
+ if(selectedDurationMax<selectedDurationMin)selectedDurationMax=selectedDurationMin;
+ input.min=String(selectedDurationMin);input.max=String(selectedDurationMax);
+ const current=Number(input.value);
+ if(!Number.isFinite(current)||current<selectedDurationMin||current>selectedDurationMax)input.value=String(Math.min(selectedDurationMax,Math.max(selectedDurationMin,selectedDurationUnit==='t'?5:selectedDurationMin)));
+ if(label)label.textContent=selectedDurationUnit==='t'?'Duration (ticks)':'Duration (seconds)';
+}
 function refreshContractAvailability(){
  const symbol=document.getElementById('symbol')?.value;
  const select=document.getElementById('direction');
@@ -1649,12 +1675,14 @@ function refreshContractAvailability(){
    if(status)status.textContent='Deriv could not confirm contract availability for '+symbol+'.';
    try{socket.close()}catch(e){}if(contractLookupSocket===socket)contractLookupSocket=null;return;
   }
-  const available=new Set(payload.contracts_for.available.map(item=>String(item.contract_type||'').toUpperCase()));
+  availableContractDetails=new Map(payload.contracts_for.available.map(item=>[String(item.contract_type||'').toUpperCase(),item]));
+  const available=new Set(availableContractDetails.keys());
   Array.from(select.options).forEach(option=>{option.disabled=!available.has(option.value);});
   if(select.selectedOptions[0]?.disabled){
    const first=Array.from(select.options).find(option=>!option.disabled);
    if(first){select.value=first.value;updateBarrierField();updateTradeButton();}
   }
+  applyContractDuration(availableContractDetails.get(select.value));
   const count=Array.from(select.options).filter(option=>!option.disabled).length;
   if(status)status.textContent=count+' of '+select.options.length+' STRADER contract types available on '+symbol+' · verified with Deriv.';
   try{socket.close()}catch(e){}if(contractLookupSocket===socket)contractLookupSocket=null;
@@ -1688,8 +1716,8 @@ document.getElementById('plan').addEventListener('click',async()=>{
  const direction=document.getElementById('direction').value;
  const barrier=Number(document.getElementById('barrier').value);
  const button=document.getElementById('plan');
- if(!Number.isFinite(stake)||stake<0.35||stake>10||!Number.isInteger(duration)||duration<1||duration>10){
-  setDemoMessage('Enter a stake from $0.35 to $10 and a duration from 1 to 10 ticks.');return;
+ if(!Number.isFinite(stake)||stake<0.35||stake>10||!Number.isInteger(duration)||duration<selectedDurationMin||duration>selectedDurationMax){
+  setDemoMessage('Enter a stake from $0.35 to $10 and a whole-number duration from '+selectedDurationMin+' to '+selectedDurationMax+' '+(selectedDurationUnit==='t'?'ticks':'seconds')+'.');return;
  }
  if(['DIGITOVER','DIGITUNDER','DIGITMATCH','DIGITDIFF'].includes(direction)&&(!Number.isInteger(barrier)||barrier<0||barrier>9)){
   setDemoMessage('Enter a prediction digit from 0 to 9.');return;
@@ -1710,7 +1738,7 @@ document.getElementById('plan').addEventListener('click',async()=>{
    demoTradeSocket=new WebSocket(otpPayload.url);
   demoTradeSocket.onopen=()=>{
    if(!demoTradeSocket||demoTradeSocket.readyState!==WebSocket.OPEN)return;
-   demoTradeSocket.send(JSON.stringify({proposal:1,amount:stake,basis:'stake',contract_type:direction,...proposalExtraParams(direction,barrier),currency:otpPayload.currency||'USD',duration,duration_unit:'t',underlying_symbol:symbol,req_id:73}));
+   demoTradeSocket.send(JSON.stringify({proposal:1,amount:stake,basis:'stake',contract_type:direction,...proposalExtraParams(direction,barrier),currency:otpPayload.currency||'USD',duration,duration_unit:selectedDurationUnit,underlying_symbol:symbol,req_id:73}));
   };
   demoTradeSocket.onmessage=(event)=>{
    let message;try{message=JSON.parse(event.data)}catch(e){return}
