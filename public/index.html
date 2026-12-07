@@ -670,6 +670,37 @@ function straderShowTab(id,button){
  </style>
  <div class="official-bot-heading"><h2>STRADER Auto Trader · Official Deriv Bot</h2><a class="official-bot-open" href="/bot/" target="_blank" rel="noopener">Open Bot in a new tab ↗</a></div>
  <iframe class="official-bot-frame" src="/bot/" title="Official Deriv Bot workspace" allow="clipboard-read; clipboard-write; fullscreen" allowfullscreen loading="eager"></iframe>
+ <script>
+ (function(){
+   if(window.__STRADER_BOT_PARENT_LISTENER__) return;
+   window.__STRADER_BOT_PARENT_LISTENER__ = true;
+   window.addEventListener('message', function(event){
+     if(event.origin !== window.location.origin || !event.data || event.data.type !== 'STRADER_BOT_RUNTIME_ERROR') return;
+     var host = document.getElementById('bot');
+     if(!host) return;
+     var panel = document.getElementById('strader-bot-parent-error');
+     if(!panel){
+       panel = document.createElement('section');
+       panel.id = 'strader-bot-parent-error';
+       panel.setAttribute('role','alert');
+       panel.style.cssText = 'margin:12px 0;padding:14px;border:1px solid #d97706;border-radius:10px;background:#21180d;color:#fff;font:13px/1.5 Arial,sans-serif';
+       host.insertBefore(panel, host.querySelector('.official-bot-frame'));
+     }
+     panel.replaceChildren();
+     var heading = document.createElement('strong');
+     heading.textContent = 'Auto Trader reported a problem: ' + String(event.data.kind || 'Bot error');
+     var detail = document.createElement('pre');
+     detail.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;margin:8px 0;color:#ffe2b8;font:12px/1.45 monospace';
+     detail.textContent = String(event.data.message || 'No additional details available').slice(0,1200);
+     var reload = document.createElement('button');
+     reload.type = 'button';
+     reload.textContent = 'Reload Auto Trader';
+     reload.style.cssText = 'padding:8px 12px;border:0;border-radius:6px;background:#00d084;color:#07111f;font-weight:bold;cursor:pointer';
+     reload.addEventListener('click',function(){var frame=host.querySelector('.official-bot-frame');if(frame) frame.src='/bot/?refresh='+Date.now();});
+     panel.append(heading,detail,reload);
+   });
+ })();
+ </script>
  <details class="legacy-bot-details"><summary>Open the previous STRADER bot builder (fallback)</summary>
  <div class="bot-topline"><div><h2>STRADER Bot Builder</h2><div class="muted">Create, configure and run automated strategies with live Deriv data.</div></div><span class="bot-chip">VISUAL BOT BUILDER</span></div>
  <div class="bot-builder-toolbar">
