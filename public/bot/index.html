@@ -107,8 +107,10 @@ window.__STRADER_AUTH_READY = (async function () {
   }
   window.addEventListener('error', function (event) {
     var target = event.target;
+    // Resource-load failures (including SVG image hrefs) are not JavaScript exceptions.
+    // Ignore element-targeted error events and report only window-level runtime errors.
+    if (target && target !== window) return;
     var detail = event.message || (event.error && (event.error.stack || event.error.message)) || '';
-    if (target && target !== window) detail += (detail ? '\n' : '') + 'Resource: ' + (target.tagName || 'unknown') + ' ' + (target.src || target.href || target.currentSrc || 'unknown URL');
     if (event.filename) detail += (detail ? '\n' : '') + event.filename + ':' + event.lineno + ':' + event.colno;
     report('JavaScript error', detail || ('Error event with no message; type=' + event.type + ', target=' + (target && target.tagName || 'window')));
   }, true);
