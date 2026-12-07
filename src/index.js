@@ -46,9 +46,11 @@ export default {
       });
     }
 
-    if ((url.pathname === "/bot/" || url.pathname === "/bot/index.html") && request.method === "GET") {
-      url.pathname = "/bot/index.html";
-      const response = await env.ASSETS.fetch(new Request(url.toString(), request));
+    if (url.pathname === "/bot/" && request.method === "GET") {
+      // Let the Assets binding resolve the directory index itself. Rewriting
+      // /bot/ to /bot/index.html can trigger an Assets redirect back to /bot/,
+      // creating an infinite redirect loop when run_worker_first is enabled.
+      const response = await env.ASSETS.fetch(request);
       const headers = new Headers(response.headers);
       headers.set("Cache-Control", "no-store");
       return new Response(response.body, { status: response.status, headers });
