@@ -1555,6 +1555,9 @@ async function loadDerivAccount(){
 }
 loadDerivAccount();
 let demoTradeSocket=null;
+let demoTradeAccountType=null;
+let demoTradeCurrency='USD';
+let demoTradeContractSubscriptionId=null;
 let demoTradeBusy=false;
 let demoTradeTimeout=null;
 let demoTradeDetails=null;
@@ -1729,19 +1732,25 @@ document.getElementById('plan').addEventListener('click',async()=>{
  setDemoMessage('');
  try{
   const accountType=selectedBalanceAccount;
-   
+  if(demoTradeSocket&&(demoTradeSocket.readyState!==WebSocket.OPEN||demoTradeAccountType!==accountType)){
+   try{demoTradeSocket.close();}catch(e){}
+   demoTradeSocket=null;demoTradeAccountType=null;demoTradeContractSubscriptionId=null;
+  }
+  if(!demoTradeSocket){
    const otpResponse=await fetch('/api/deriv/trading/otp',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({account_type:accountType})});
    const otpPayload=await otpResponse.json();
    if(!otpResponse.ok||!otpPayload.url)throw new Error(otpPayload.details||otpPayload.error||'Could not connect to the selected Deriv account.');
    const expectedPath=accountType==='real'?'/trading/v1/options/ws/real':'/trading/v1/options/ws/demo';
    const returnedUrl=new URL(otpPayload.url);
    if(returnedUrl.protocol!=='wss:'||returnedUrl.hostname!=='api.derivws.com'||returnedUrl.pathname!==expectedPath)throw new Error('Safety check blocked a trading connection that does not match the selected account type.');
-   if(demoTradeSocket)try{demoTradeSocket.close();}catch(e){}
+   demoTradeCurrency=otpPayload.currency||'USD';demoTradeAccountType=accountType;
    demoTradeSocket=new WebSocket(otpPayload.url);
-  demoTradeSocket.onopen=()=>{
+  }
+  const sendTradeProposal=()=>{
    if(!demoTradeSocket||demoTradeSocket.readyState!==WebSocket.OPEN)return;
-   demoTradeSocket.send(JSON.stringify({proposal:1,amount:stake,basis:'stake',contract_type:direction,...proposalExtraParams(direction,barrier),currency:otpPayload.currency||'USD',duration,duration_unit:selectedDurationUnit,underlying_symbol:symbol,req_id:73}));
+   demoTradeSocket.send(JSON.stringify({proposal:1,amount:stake,basis:'stake',contract_type:direction,...proposalExtraParams(direction,barrier),currency:demoTradeCurrency,duration,duration_unit:selectedDurationUnit,underlying_symbol:symbol,req_id:73}));
   };
+  demoTradeSocket.onopen=sendTradeProposal;
   demoTradeSocket.onmessage=(event)=>{
    let message;try{message=JSON.parse(event.data)}catch(e){return}
    if(message.error){const detail=[message.error.code,message.error.message].filter(Boolean).join(' · ');finishDemoTrade('Deriv rejected '+(message.req_id===74?'the purchase':message.req_id===73?'the price proposal':'the trading request')+': '+(detail||'Unknown Deriv error')+' · '+selectedContractName()+' on '+document.getElementById('symbol').value+'. No further request was sent.');return;}
@@ -1752,6 +1761,7 @@ document.getElementById('plan').addEventListener('click',async()=>{
     return;
    }
    if(message.proposal_open_contract){
+    if(message.subscription?.id)demoTradeContractSubscriptionId=message.subscription.id;
     const contract=message.proposal_open_contract;
     if(activeDemoContractId&&String(contract.contract_id)!==String(activeDemoContractId))return;
     const reportedProfit=contract.profit;
@@ -1786,8 +1796,11 @@ document.getElementById('plan').addEventListener('click',async()=>{
       if(session){session.textContent=(demoSessionProfit>0?'+':'')+demoSessionProfit.toFixed(2)+' '+currency;session.style.color=demoSessionProfit>0?'#00d084':(demoSessionProfit<0?'#e34b5b':'#f5f8fc');}
      }
      if(pnlStatus)pnlStatus.textContent='Contract settled · '+(profit>0?'Profit':(profit<0?'Loss':'Break-even'))+' · Deriv final result';
-     const socket=demoTradeSocket;demoTradeSocket=null;activeDemoContractId=null;
-     if(socket){socket.onclose=null;socket.onerror=null;try{socket.close();}catch(e){}}
+     const socket=demoTradeSocket;
+     if(socket&&socket.readyState===WebSocket.OPEN&&demoTradeContractSubscriptionId){
+      try{socket.send(JSON.stringify({forget:demoTradeContractSubscriptionId}));}catch(e){}
+     }
+     demoTradeContractSubscriptionId=null;activeDemoContractId=null;
      if(straderBotPending){straderBotPending=false;if(straderBotRunning)setStraderBotStatus('Running · ready','Contract settled. Waiting for the next tick or signal.');}
      if(straderBotRunning&&straderBotProfit<=-Number(document.getElementById('maxloss').value))stopStraderBot('Maximum session loss reached. No more trades will be placed.');const takeProfit=Number(document.getElementById('botTakeProfit').value);if(straderBotRunning&&takeProfit>0&&straderBotProfit>=takeProfit)stopStraderBot('Session profit target reached. No more trades will be placed.');if(straderBotRunning&&getStraderBlocklyConfig().restart==='stop')stopStraderBot('Restart rule: stopped after one completed trade.');
     }else if(pnlStatus){pnlStatus.textContent='Live Deriv result · updates while this contract is open';}
@@ -1824,8 +1837,9 @@ document.getElementById('plan').addEventListener('click',async()=>{
     setTimeout(()=>requestAccountRefresh(),0);
    }
   };
-  demoTradeSocket.onerror=()=>finishDemoTrade('The secure trading connection failed. Please try BUY again.');
-  demoTradeSocket.onclose=()=>{if(demoTradeBusy)finishDemoTrade('The trading connection closed before completion. Check your Deriv demo portfolio before retrying.');};
+  demoTradeSocket.onerror=()=>{demoTradeSocket=null;demoTradeAccountType=null;demoTradeContractSubscriptionId=null;finishDemoTrade('The secure trading connection failed. Please try BUY again.');};
+  demoTradeSocket.onclose=()=>{demoTradeSocket=null;demoTradeAccountType=null;demoTradeContractSubscriptionId=null;if(demoTradeBusy)finishDemoTrade('The trading connection closed before completion. Check your Deriv portfolio before retrying.');};
+  if(demoTradeSocket.readyState===WebSocket.OPEN)sendTradeProposal();
   if(demoTradeTimeout)clearTimeout(demoTradeTimeout);
   demoTradeTimeout=setTimeout(()=>{if(demoTradeBusy)finishDemoTrade('No purchase response arrived. Check your Deriv demo portfolio before trying again.');},20000);
  }catch(error){finishDemoTrade('Trade error: '+error.message);}
