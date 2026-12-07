@@ -137,7 +137,7 @@ try {
   // and can resolve outside STRADER (for example, https://bot/static/...).
   const normalizeAsyncAssetPath = (assetType) => {
     const marker = 'static/' + assetType + '/async/';
-    const pattern = new RegExp('(["\\'])/?(?:bot/)?' + marker + '(["\\'])', 'g');
+    const pattern = new RegExp("([\\\"'])/?(?:bot/)?" + marker + "([\\\"'])", "g");
     builtBundle = builtBundle.replace(pattern, '$1' + marker + '$2');
     if (!builtBundle.includes(marker)) {
       throw new Error('Could not safely locate the async ' + assetType + ' asset path in the built Bot bundle.');
