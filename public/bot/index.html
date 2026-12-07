@@ -53,26 +53,58 @@ window.__STRADER_AUTH_READY = (async function () {
     const accounts = Array.isArray(accountsPayload.data) ? accountsPayload.data : [];
     if (!accounts.length) return false;
 
-    const activeAccount = accounts.find(account => account.status === 'active') || accounts[0];
-    if (!activeAccount.account_id) return false;
+    const currentLoginId = localStorage.getItem('active_loginid');
+    const selectedAccount = accounts.find(account =>
+      account.account_id === currentLoginId && account.status === 'active'
+    );
+    const activeAccount = selectedAccount || accounts.find(account => account.status === 'active') || accounts[0];
+    if (!activeAccount || !activeAccount.account_id) return false;
+
+    // Preserve STRADER's selected account. Only choose a default when the
+    // existing selection is missing or no longer active in the Deriv account list.
+    const effectiveAccount = selectedAccount || activeAccount;
+    if (!selectedAccount) localStorage.setItem('active_loginid', effectiveAccount.account_id);
+    localStorage.setItem('account_type',
+      effectiveAccount.account_id.startsWith('VRT') || effectiveAccount.account_id.startsWith('VRTC') ? 'demo' : 'real'
+    );
 
     sessionStorage.setItem('auth_info', JSON.stringify({
       access_token: session.access_token,
       token_type: 'bearer',
       expires_at: session.expires_at,
+      expires_in: Math.max(0, Math.floor((session.expires_at - Date.now()) / 1000)),
       scope: 'trade account_manage application_read'
     }));
     sessionStorage.setItem('deriv_accounts', JSON.stringify(accounts));
-    localStorage.setItem('active_loginid', activeAccount.account_id);
-    localStorage.setItem('account_type',
-      activeAccount.account_id.startsWith('VRT') || activeAccount.account_id.startsWith('VRTC') ? 'demo' : 'real'
-    );
     return true;
   } catch (error) {
-    console.warn('STRADER session reuse unavailable; standard Bot login remains available.');
+    console.warn('STRADER session reuse unavailable; connect Deriv from the STRADER dashboard.');
     return false;
   }
 })();
+window.__STRADER_AUTH_READY.then(function (ready) {
+  if (ready) return;
+  function showConnectNotice() {
+    if (document.getElementById('strader-bot-connect-notice')) return;
+    var panel = document.createElement('section');
+    panel.id = 'strader-bot-connect-notice';
+    panel.setAttribute('role', 'status');
+    panel.style.cssText = 'position:fixed;z-index:2147483646;inset:16px 16px auto 16px;max-width:680px;margin:auto;padding:18px;border:1px solid #d6ad55;border-radius:12px;background:#07111f;color:#f5f8fc;font:14px/1.5 Arial,sans-serif;box-shadow:0 8px 30px #0008;text-align:center';
+    var heading = document.createElement('strong');
+    heading.textContent = 'Connect Deriv to STRADER';
+    var message = document.createElement('p');
+    message.textContent = 'The Bot could not find an active STRADER connection. Connect Deriv from the main dashboard; the Bot will then reuse that same session.';
+    var link = document.createElement('a');
+    link.href = '/auth/deriv';
+    link.target = '_top';
+    link.textContent = 'Connect Deriv';
+    link.style.cssText = 'display:inline-block;padding:10px 16px;border-radius:7px;background:#00d084;color:#07111f;font-weight:700;text-decoration:none';
+    panel.append(heading, message, link);
+    document.body.appendChild(panel);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showConnectNotice, { once: true });
+  else showConnectNotice();
+});
 </script>
 <script>
 (function () {
