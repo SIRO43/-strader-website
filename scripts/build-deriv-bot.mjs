@@ -133,8 +133,12 @@ try {
   if (!builtBundle.includes(guardedGoogleInit)) {
     if (!builtBundle.includes(googleInit)) throw new Error('Could not safely locate the optional Google Drive OAuth initialiser.');
     builtBundle = builtBundle.replace(googleInit, guardedGoogleInit);
-    await fs.writeFile(builtBundlePath, builtBundle);
   }
+  await fs.writeFile(builtBundlePath, builtBundle);
+
+  const originalBundleName = builtAppBundle;
+  const cacheBustedBundleName = 'index.strader.js';
+  await fs.rename(builtBundlePath, path.join(builtJsDirectory, cacheBustedBundleName));
 
   await fs.access(builtIndex);
   const destination = path.join(ROOT, 'public', 'bot');
