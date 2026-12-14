@@ -253,9 +253,9 @@ export default {
       try { input = await request.json(); } catch {
         return Response.json({error:"invalid_request"},{status:400,headers:{"Cache-Control":"no-store"}});
       }
-      const accountType = String(input.account_type || "").toLowerCase();
-      if (accountType !== "demo" && accountType !== "real") {
-        return Response.json({error:"invalid_account_type"},{status:400,headers:{"Cache-Control":"no-store"}});
+      const requestedAccountId = String(input.account_id || "");
+      if (!/^[A-Za-z0-9_-]{3,64}$/.test(requestedAccountId)) {
+        return Response.json({error:"invalid_account_id",details:"Select a connected Deriv account before trading."},{status:400,headers:{"Cache-Control":"no-store"}});
       }
       try {
         const accountsResponse = await fetch("https://api.derivws.com/trading/v1/options/accounts",{
@@ -264,8 +264,12 @@ export default {
         const accountsPayload = await accountsResponse.json();
         if (!accountsResponse.ok) return Response.json({error:"accounts_request_failed",details:accountsPayload.errors?.[0]?.message||"Deriv account lookup failed"},{status:accountsResponse.status,headers:{"Cache-Control":"no-store"}});
         const accounts = Array.isArray(accountsPayload.data) ? accountsPayload.data : (accountsPayload.data ? [accountsPayload.data] : []);
-        const account = accounts.find(item => String(item.account_type||"").toLowerCase()===accountType && String(item.status||"").toLowerCase()==="active");
-        if (!account) return Response.json({error:accountType+"_account_not_found",details:accountType==="real"?"No active real Options account was found. Verify and fund a real Deriv account, then reconnect STRADER.":"No active demo Options account was found."},{status:404,headers:{"Cache-Control":"no-store"}});
+        const account = accounts.find(item => String(item.account_id||"")===requestedAccountId && String(item.status||"").toLowerCase()==="active");
+        if (!account) return Response.json({error:"selected_account_unavailable",details:"The selected Deriv account is not active or is not linked to this authorization. Refresh your accounts and try again."},{status:404,headers:{"Cache-Control":"no-store"}});
+        const accountType = String(account.account_type||"").toLowerCase();
+        if (accountType !== "demo" && accountType !== "real") {
+          return Response.json({error:"unsupported_account_type"},{status:400,headers:{"Cache-Control":"no-store"}});
+        }
         const otpResponse = await fetch(`https://api.derivws.com/trading/v1/options/accounts/${encodeURIComponent(account.account_id)}/otp`,{
           method:"POST",
           headers:{"Authorization":`Bearer ${token}`,"Accept":"application/json"}
@@ -277,7 +281,7 @@ export default {
         if (wsUrl.protocol !== "wss:" || wsUrl.hostname !== "api.derivws.com" || wsUrl.pathname !== expectedPath) {
           return Response.json({error:"unexpected_trading_endpoint"},{status:502,headers:{"Cache-Control":"no-store"}});
         }
-        return Response.json({url:otpPayload.data.url,account_id:account.account_id,currency:account.currency||"USD",account_type:accountType},{headers:{"Cache-Control":"no-store"}});
+        return Response.json({url:otpPayload.data.url,account_id:account.account_id,currency:account.currency||"USD",account_type:accountType},{headers:{"Cache-Control":"no-store","Vary":"Cookie"}});
       } catch {
         return Response.json({error:"trading_connection_unavailable"},{status:502,headers:{"Cache-Control":"no-store"}});
       }
