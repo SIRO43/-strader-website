@@ -161,9 +161,32 @@ export default {
       },{headers:{"Cache-Control":"no-store, private","Vary":"Cookie"}});
     }
 
+    if (url.pathname === "/login" && request.method === "GET") {
+      return Response.redirect(new URL("/auth/deriv",url.origin),302);
+    }
+
+    if (url.pathname === "/signup" && request.method === "GET") {
+      return Response.redirect(new URL("/auth/deriv/register",url.origin),302);
+    }
+
+    if (url.pathname === "/api/logout" && request.method === "POST") {
+      const origin = request.headers.get("Origin");
+      const fetchSite = request.headers.get("Sec-Fetch-Site");
+      if ((origin && origin !== url.origin) || fetchSite === "cross-site") {
+        return Response.json({error:"same_origin_required"},{status:403,headers:{"Cache-Control":"no-store"}});
+      }
+      const headers = new Headers({"Cache-Control":"no-store","Content-Type":"application/json"});
+      headers.append("Set-Cookie","strader_session=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Lax");
+      headers.append("Set-Cookie","strader_session_exp=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Lax");
+      headers.append("Set-Cookie","strader_oauth=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Lax");
+      return new Response(JSON.stringify({ok:true,signed_out:true}),{status:200,headers});
+    }
+
     if (url.pathname === "/api/session" && request.method === "GET") {
       const token = cookieValue(request,"strader_session");
-      return Response.json({authenticated:!!token,provider:token?"Deriv":null},{headers:{"Cache-Control":"no-store"}});
+      const expiry = Number(cookieValue(request,"strader_session_exp") || 0);
+      const authenticated = !!token && (!expiry || Date.now() < expiry);
+      return Response.json({authenticated,provider:authenticated?"Deriv":null},{headers:{"Cache-Control":"no-store","Vary":"Cookie"}});
     }
 
     if (url.pathname === "/api/admin/verify" && request.method === "GET") {
