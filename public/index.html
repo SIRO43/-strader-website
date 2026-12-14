@@ -1457,7 +1457,7 @@ function setDashboardAccount(typeOrAccountId){
  const balanceSelector=document.getElementById('balanceAccountSelect');
  if(balanceSelector&&matching&&Array.from(balanceSelector.options).some(o=>o.value===matching.account_id))balanceSelector.value=matching.account_id;
  const tradeSelector=document.getElementById('accountType');
- if(tradeSelector&&Array.from(tradeSelector.options).some(o=>o.value===normalized))tradeSelector.value=normalized;
+ if(tradeSelector&&matching&&Array.from(tradeSelector.options).some(o=>o.value===matching.account_id))tradeSelector.value=matching.account_id;
  if(matching)connectBalanceAccount(matching);
  else{
   if(accountDataSocket){try{accountDataSocket.close()}catch(e){}accountDataSocket=null;}
@@ -1549,20 +1549,27 @@ async function loadDerivAccount(){
   derivAccounts=Array.isArray(accountPayload.data)?accountPayload.data:(accountPayload.data?[accountPayload.data]:[]);
   if(!derivAccounts.length)throw new Error('No Options trading account was returned by Deriv.');
   const selector=document.getElementById('balanceAccountSelect');
+  const tradeSelector=document.getElementById('accountType');
   const availableAccounts=derivAccounts.filter(a=>a.account_id&&String(a.status||'').toLowerCase()==='active');
-  selector.replaceChildren();
-  availableAccounts.forEach((account,index)=>{
-   const type=String(account.account_type||'').toLowerCase();
-   const option=document.createElement('option');
-   option.value=String(account.account_id);
-   option.textContent=(type==='real'?'REAL':'DEMO')+' · '+String(account.account_id)+(account.currency?' · '+account.currency:'')+(index===0?'':'');
-   selector.appendChild(option);
-  });
+  const fillAccountOptions=target=>{
+   target.replaceChildren();
+   availableAccounts.forEach(account=>{
+    const type=String(account.account_type||'').toLowerCase();
+    const option=document.createElement('option');
+    option.value=String(account.account_id);
+    option.textContent=(type==='real'?'REAL':'DEMO')+' · '+String(account.account_id)+(account.currency?' · '+account.currency:'');
+    target.appendChild(option);
+   });
+  };
+  fillAccountOptions(selector);
+  fillAccountOptions(tradeSelector);
   const preferred=availableAccounts.find(a=>String(a.account_id)===String(selectedTradingAccountId))||
    availableAccounts.find(a=>String(a.account_type||'').toLowerCase()==='demo')||availableAccounts[0];
   if(!preferred)throw new Error('No active Deriv Options account is available.');
   selector.value=String(preferred.account_id);
+  tradeSelector.value=String(preferred.account_id);
   selector.onchange=()=>setDashboardAccount(selector.value);
+  tradeSelector.onchange=()=>setDashboardAccount(tradeSelector.value);
   setDashboardAccount(String(preferred.account_id));
  }catch(error){
   status.textContent='Authorized';status.style.color='#00d084';statusNote.textContent='Account data unavailable: '+error.message;
@@ -1639,8 +1646,8 @@ function updateBarrierField(){
  document.getElementById('growthField').style.display=direction==='ACCU'?'block':'none';
 }
 document.getElementById('accountType').addEventListener('change',()=>{
- const real=document.getElementById('accountType').value==='real';
- setDashboardAccount(real?'real':'demo');
+ setDashboardAccount(document.getElementById('accountType').value);
+ const real=selectedBalanceAccount==='real';
  document.getElementById('realRiskNotice').textContent=real?'REAL ACCOUNT SELECTED · Orders execute on your Deriv real balance and can lose money.':'DEMO ACCOUNT SELECTED · Orders use virtual funds.';
 });
 document.getElementById('direction').addEventListener('change',()=>{updateBarrierField();updateTradeButton();applyContractDuration(availableContractDetails.get(document.getElementById('direction').value));});
