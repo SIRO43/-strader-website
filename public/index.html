@@ -608,12 +608,12 @@ body:not(.strader-authenticated) .strader-landing{display:block}
 </style></head>
 <body>
 <section id="straderLanding" class="strader-landing" aria-label="STRADER welcome">
- <nav class="landing-nav"><a class="landing-brand" href="/" aria-label="STRADER home"><span class="brand-mark">S</span><span>STRADER</span></a><div class="landing-nav-links"><a href="#how-it-works">How it works</a><a href="#workspace-tools">Tools</a><a href="#landing-faq">FAQ</a></div><a class="landing-login-small" href="/auth/deriv">Log in <span>↗</span></a></nav>
+ <nav class="landing-nav"><a class="landing-brand" href="/" aria-label="STRADER home"><span class="brand-mark">S</span><span>STRADER</span></a><div class="landing-nav-links"><a href="#how-it-works">How it works</a><a href="#workspace-tools">Tools</a><a href="#landing-faq">FAQ</a></div><a class="landing-login-small" href="/login">Log in <span>↗</span></a></nav>
  <div class="landing-hero">
   <div class="hero-copy"><div class="eyebrow"><span class="live-pulse"></span> DERIV-POWERED TRADING WORKSPACE</div>
    <h1>Trade with <span>clarity.</span><br>Manage it all in one place.</h1>
    <p class="hero-lead">Bring manual trading, live charts, digit analysis and automation together in one focused workspace. Connect your Deriv account and use the tools from one screen.</p>
-   <div class="hero-actions"><a class="hero-primary" href="/auth/deriv">Log in with Deriv <span>→</span></a><a class="hero-secondary" href="/auth/deriv/register">Create a Deriv account</a></div>
+   <div class="hero-actions"><a class="hero-primary" href="/login">Log in with Deriv <span>→</span></a><a class="hero-secondary" href="/signup">Create a Deriv account</a></div>
    <div class="hero-trust"><span>✓ Secure Deriv authorization</span><span>✓ Demo account supported</span><span>✓ Your funds stay with Deriv</span></div>
   </div>
   <div class="hero-preview"><div class="preview-top"><span class="preview-dot"></span><span class="preview-dot"></span><span class="preview-dot"></span><b>STRADER WORKSPACE</b><span class="preview-live">● LIVE UI</span></div>
@@ -630,7 +630,7 @@ body:not(.strader-authenticated) .strader-landing{display:block}
  <section class="landing-section tools-section" id="workspace-tools"><div class="section-kicker">ONE WORKSPACE</div><h2>Tools for every part of your workflow</h2><p class="section-intro">A clear place to study markets, configure trades and monitor what happens on your Deriv account.</p>
   <div class="tools-grid"><article class="tool-card"><span class="tool-icon">⌁</span><h3>Live markets &amp; charts</h3><p>Follow supported synthetic indices with live price charts and market data.</p></article><article class="tool-card"><span class="tool-icon">◈</span><h3>AI Insights</h3><p>Review scanner readings and rule-based market indicators before making a decision.</p></article><article class="tool-card"><span class="tool-icon">↗</span><h3>Manual Trader</h3><p>Configure and place supported Deriv contracts from the trading workspace.</p></article><article class="tool-card"><span class="tool-icon">▦</span><h3>Bulk Trader</h3><p>Run a controlled sequence of orders with stake exposure and loss-stop settings.</p></article><article class="tool-card"><span class="tool-icon">⌘</span><h3>Auto Trader</h3><p>Access the official Deriv Bot interface from within STRADER.</p></article><article class="tool-card"><span class="tool-icon">◎</span><h3>Digit Lab</h3><p>Inspect last-digit frequencies and recent tick patterns for digit contracts.</p></article></div>
  </section>
- <section class="landing-cta"><div><div class="section-kicker">YOUR WORKSPACE IS READY</div><h2>Connect your account. Take it from there.</h2><p>Start in demo mode and explore the tools before risking real funds.</p></div><a class="hero-primary" href="/auth/deriv">Log in with Deriv <span>→</span></a></section>
+ <section class="landing-cta"><div><div class="section-kicker">YOUR WORKSPACE IS READY</div><h2>Connect your account. Take it from there.</h2><p>Start in demo mode and explore the tools before risking real funds.</p></div><a class="hero-primary" href="/login">Log in with Deriv <span>→</span></a></section>
  <section class="landing-section faq-section" id="landing-faq"><div class="section-kicker">GOOD TO KNOW</div><h2>Frequently asked questions</h2>
   <div class="faq-list"><details><summary>Do I need a Deriv account?</summary><p>Yes. STRADER is a third-party workspace that connects to your Deriv account through Deriv authorization.</p></details><details><summary>Does STRADER hold my money?</summary><p>No. Your funds and trading account remain with Deriv. STRADER sends trading instructions through the authorized Deriv connection.</p></details><details><summary>Does STRADER see my Deriv password?</summary><p>No. Sign-in takes place on Deriv’s authorization page. Do not enter your Deriv password into any STRADER form or share your access token.</p></details><details><summary>Can I practise first?</summary><p>Yes. Use your Deriv demo account to practise with virtual funds before considering real-money trading.</p></details><details><summary>Can bots guarantee profits?</summary><p>No. Trading and automated strategies involve risk. No scanner, bot or indicator can guarantee a winning trade.</p></details></div>
  </section>
@@ -859,9 +859,9 @@ function straderShowTab(id,button){
 <p class="muted">Select which connected Deriv account balance to display.</p>
 <div class="row"><div><label for="balanceAccountSelect">Balance account</label><select id="balanceAccountSelect"><option value="demo">Demo account</option><option value="real">Real account</option></select></div></div>
 <div class="notice">Your selected account balance updates live from Deriv. STRADER never asks for your Deriv password.</div>
-<a class="action" href="/auth/deriv" style="display:inline-block;text-decoration:none">Connect Deriv securely</a>
+<a class="action" href="/login" style="display:inline-block;text-decoration:none">Connect Deriv securely</a>
 <p class="muted" style="margin-top:18px">New to Deriv? Create your account through STRADER so your signup can be attributed to our Deriv partner account.</p>
-<a class="action" href="/auth/deriv/register" style="display:inline-block;text-decoration:none;background:#f4c66a;color:#07111f;margin-top:8px">Register with Deriv via STRADER</a>
+<a class="action" href="/signup" style="display:inline-block;text-decoration:none;background:#f4c66a;color:#07111f;margin-top:8px">Register with Deriv via STRADER</a>
 </section>
 <section id="admin" class="content panel" style="display:none">
  <h2>Admin · STRADER markup earnings</h2>
