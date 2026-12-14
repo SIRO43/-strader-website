@@ -1442,19 +1442,22 @@ document.addEventListener('visibilitychange',()=>{
 connectDigitStats();
 
 
-function setDashboardAccount(type){
- const normalized=type==='real'?'real':'demo';
+function setDashboardAccount(typeOrAccountId){
+ const requested=String(typeOrAccountId||'').toLowerCase();
+ const exact=derivAccounts.find(a=>String(a.account_id||'').toLowerCase()===requested);
+ const normalized=exact?String(exact.account_type||'').toLowerCase():(requested==='real'?'real':'demo');
+ const matching=exact||derivAccounts.find(a=>String(a.account_type||'').toLowerCase()===normalized&&String(a.status||'').toLowerCase()==='active');
  selectedBalanceAccount=normalized;
+ selectedTradingAccountId=matching?String(matching.account_id||''):null;
  const demoButton=document.getElementById('dashboardDemo');
  const realButton=document.getElementById('dashboardReal');
  if(demoButton){demoButton.classList.toggle('active',normalized==='demo');demoButton.setAttribute('aria-pressed',String(normalized==='demo'));}
  if(realButton){realButton.classList.toggle('active',normalized==='real');realButton.setAttribute('aria-pressed',String(normalized==='real'));}
  const modeLabel=document.getElementById('workspaceMode');if(modeLabel)modeLabel.textContent='TRADING WORKSPACE · '+normalized.toUpperCase()+' ACCOUNT';
  const balanceSelector=document.getElementById('balanceAccountSelect');
- if(balanceSelector&&Array.from(balanceSelector.options).some(o=>o.value===normalized))balanceSelector.value=normalized;
+ if(balanceSelector&&matching&&Array.from(balanceSelector.options).some(o=>o.value===matching.account_id))balanceSelector.value=matching.account_id;
  const tradeSelector=document.getElementById('accountType');
  if(tradeSelector&&Array.from(tradeSelector.options).some(o=>o.value===normalized))tradeSelector.value=normalized;
- const matching=derivAccounts.find(a=>String(a.account_type||'').toLowerCase()===normalized);
  if(matching)connectBalanceAccount(matching);
  else{
   if(accountDataSocket){try{accountDataSocket.close()}catch(e){}accountDataSocket=null;}
@@ -1466,12 +1469,13 @@ function setDashboardAccount(type){
  }
  const risk=document.getElementById('realRiskNotice');
  if(risk)risk.textContent=normalized==='real'?'REAL ACCOUNT SELECTED · Real-money trades can lose your stake.':'DEMO ACCOUNT SELECTED · Trades use virtual funds.';
- 
 }
 
 let accountDataSocket=null;
 let derivAccounts=[];
 let selectedBalanceAccount='demo';
+let selectedTradingAccountId=null;
+let accountConnectionGeneration=0;
 function requestAccountRefresh(){
  if(accountDataSocket&&accountDataSocket.readyState===WebSocket.OPEN){
   accountDataSocket.send(JSON.stringify({balance:1,req_id:3}));
@@ -1488,6 +1492,8 @@ function connectBalanceAccount(account){
  const positionsNote=document.getElementById('positionsNote');
  if(!account){balance.textContent='—';balanceNote.textContent='No '+selectedBalanceAccount+' account available';return;}
  selectedBalanceAccount=String(account.account_type||selectedBalanceAccount).toLowerCase();
+ selectedTradingAccountId=String(account.account_id||'')||null;
+ const connectionGeneration=++accountConnectionGeneration;
  const listedBalance=Number(account.balance);
  if(Number.isFinite(listedBalance)){
   balance.textContent=listedBalance.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+' '+(account.currency||'');
@@ -1498,10 +1504,12 @@ function connectBalanceAccount(account){
  fetch('/api/deriv/otp',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({account_id:account.account_id})})
  .then(r=>r.json().then(data=>({ok:r.ok,data})))
  .then(({ok,data})=>{
+  if(connectionGeneration!==accountConnectionGeneration)return;
   if(!ok||!data.data||!data.data.url)throw new Error((data.errors&&data.errors[0]&&data.errors[0].message)||data.error||'Could not connect to selected account');
   const socket=new WebSocket(data.data.url);accountDataSocket=socket;
   socket.onopen=()=>{socket.send(JSON.stringify({balance:1,subscribe:1,req_id:1}));socket.send(JSON.stringify({portfolio:1,req_id:2}));};
   socket.onmessage=event=>{
+   if(accountDataSocket!==socket||connectionGeneration!==accountConnectionGeneration)return;
    let message;try{message=JSON.parse(event.data)}catch{return}
    if(message.error){statusNote.textContent='Deriv data error: '+(message.error.message||'Request rejected');return;}
    if(message.msg_type==='balance'&&message.balance){
@@ -1541,13 +1549,21 @@ async function loadDerivAccount(){
   derivAccounts=Array.isArray(accountPayload.data)?accountPayload.data:(accountPayload.data?[accountPayload.data]:[]);
   if(!derivAccounts.length)throw new Error('No Options trading account was returned by Deriv.');
   const selector=document.getElementById('balanceAccountSelect');
-  const availableTypes=[...new Set(derivAccounts.map(a=>String(a.account_type||'').toLowerCase()).filter(Boolean))];
+  const availableAccounts=derivAccounts.filter(a=>a.account_id&&String(a.status||'').toLowerCase()==='active');
   selector.replaceChildren();
-  availableTypes.forEach(type=>{const option=document.createElement('option');option.value=type;option.textContent=type==='real'?'Real account · real money':type==='demo'?'Demo account · virtual funds':type;selector.appendChild(option);});
-  const preferred=availableTypes.includes(selectedBalanceAccount)?selectedBalanceAccount:(availableTypes.includes('demo')?'demo':availableTypes[0]);
-  selector.value=preferred;
+  availableAccounts.forEach((account,index)=>{
+   const type=String(account.account_type||'').toLowerCase();
+   const option=document.createElement('option');
+   option.value=String(account.account_id);
+   option.textContent=(type==='real'?'REAL':'DEMO')+' · '+String(account.account_id)+(account.currency?' · '+account.currency:'')+(index===0?'':'');
+   selector.appendChild(option);
+  });
+  const preferred=availableAccounts.find(a=>String(a.account_id)===String(selectedTradingAccountId))||
+   availableAccounts.find(a=>String(a.account_type||'').toLowerCase()==='demo')||availableAccounts[0];
+  if(!preferred)throw new Error('No active Deriv Options account is available.');
+  selector.value=String(preferred.account_id);
   selector.onchange=()=>setDashboardAccount(selector.value);
-  setDashboardAccount(preferred);
+  setDashboardAccount(String(preferred.account_id));
  }catch(error){
   status.textContent='Authorized';status.style.color='#00d084';statusNote.textContent='Account data unavailable: '+error.message;
   balanceNote.textContent='Check connection and reconnect if needed';positionsNote.textContent='Waiting for account data';
@@ -1556,6 +1572,7 @@ async function loadDerivAccount(){
 loadDerivAccount();
 let demoTradeSocket=null;
 let demoTradeAccountType=null;
+let demoTradeAccountId=null;
 let demoTradeCurrency='USD';
 let demoTradeContractSubscriptionId=null;
 let demoTradeBusy=false;
@@ -1707,8 +1724,8 @@ function finishDemoTrade(message,keepSocket=false){
  if(!keepSocket&&straderBotPending){straderBotPending=false;if(straderBotRunning)stopStraderBot('Trade failed or was rejected. Bot stopped for safety.');}
  const button=document.getElementById('plan');button.disabled=false;updateTradeButton();
  if(!keepSocket){
-  const socket=demoTradeSocket;demoTradeSocket=null;activeDemoContractId=null;
-  if(socket){socket.onclose=null;socket.onerror=null;try{socket.close();}catch(e){}}
+  const socket=demoTradeSocket;demoTradeSocket=null;demoTradeAccountType=null;demoTradeAccountId=null;activeDemoContractId=null;
+  if(socket){socket.onclose=null;socket.onerror=null;socket.onmessage=null;try{socket.close();}catch(e){}}
  }
  if(message)setDemoMessage(message);
 }
@@ -1732,18 +1749,21 @@ document.getElementById('plan').addEventListener('click',async()=>{
  setDemoMessage('');
  try{
   const accountType=selectedBalanceAccount;
-  if(demoTradeSocket&&(demoTradeSocket.readyState!==WebSocket.OPEN||demoTradeAccountType!==accountType)){
+  const accountId=selectedTradingAccountId;
+  if(!accountId)throw new Error('No active Deriv account is selected. Open the Account tab and select an account.');
+  if(demoTradeSocket&&(demoTradeSocket.readyState!==WebSocket.OPEN||demoTradeAccountType!==accountType||demoTradeAccountId!==accountId)){
    try{demoTradeSocket.close();}catch(e){}
-   demoTradeSocket=null;demoTradeAccountType=null;demoTradeContractSubscriptionId=null;
+   demoTradeSocket=null;demoTradeAccountType=null;demoTradeAccountId=null;demoTradeContractSubscriptionId=null;
   }
   if(!demoTradeSocket){
-   const otpResponse=await fetch('/api/deriv/trading/otp',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({account_type:accountType})});
+   const otpResponse=await fetch('/api/deriv/trading/otp',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({account_id:accountId})});
    const otpPayload=await otpResponse.json();
    if(!otpResponse.ok||!otpPayload.url)throw new Error(otpPayload.details||otpPayload.error||'Could not connect to the selected Deriv account.');
    const expectedPath=accountType==='real'?'/trading/v1/options/ws/real':'/trading/v1/options/ws/demo';
    const returnedUrl=new URL(otpPayload.url);
    if(returnedUrl.protocol!=='wss:'||returnedUrl.hostname!=='api.derivws.com'||returnedUrl.pathname!==expectedPath)throw new Error('Safety check blocked a trading connection that does not match the selected account type.');
-   demoTradeCurrency=otpPayload.currency||'USD';demoTradeAccountType=accountType;
+   if(otpPayload.account_id!==accountId||otpPayload.account_type!==accountType)throw new Error('Deriv returned a trading connection for a different account. No trade was placed.');
+   demoTradeCurrency=otpPayload.currency||'USD';demoTradeAccountType=accountType;demoTradeAccountId=accountId;
    demoTradeSocket=new WebSocket(otpPayload.url);
   }
   const sendTradeProposal=()=>{
@@ -1840,8 +1860,9 @@ document.getElementById('plan').addEventListener('click',async()=>{
     setTimeout(()=>requestAccountRefresh(),0);
    }
   };
-  demoTradeSocket.onerror=()=>{demoTradeSocket=null;demoTradeAccountType=null;demoTradeContractSubscriptionId=null;finishDemoTrade('The secure trading connection failed. Please try BUY again.');};
-  demoTradeSocket.onclose=()=>{demoTradeSocket=null;demoTradeAccountType=null;demoTradeContractSubscriptionId=null;if(demoTradeBusy)finishDemoTrade('The trading connection closed before completion. Check your Deriv portfolio before retrying.');};
+  const activeTradeSocket=demoTradeSocket;
+  demoTradeSocket.onerror=()=>{if(demoTradeSocket!==activeTradeSocket)return;demoTradeSocket=null;demoTradeAccountType=null;demoTradeAccountId=null;demoTradeContractSubscriptionId=null;finishDemoTrade('The secure trading connection failed. Please try BUY again.');};
+  demoTradeSocket.onclose=()=>{if(demoTradeSocket!==activeTradeSocket)return;demoTradeSocket=null;demoTradeAccountType=null;demoTradeAccountId=null;demoTradeContractSubscriptionId=null;if(demoTradeBusy)finishDemoTrade('The trading connection closed before completion. Check your Deriv portfolio before retrying.');};
   if(demoTradeSocket.readyState===WebSocket.OPEN)sendTradeProposal();
   if(demoTradeTimeout)clearTimeout(demoTradeTimeout);
   demoTradeTimeout=setTimeout(()=>{if(demoTradeBusy)finishDemoTrade('No purchase response arrived. Check your Deriv demo portfolio before trying again.');},20000);
