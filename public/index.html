@@ -534,6 +534,41 @@ footer{color:#8993a0}
 @media(max-width:1100px){.bot-builder-grid{grid-template-columns:minmax(0,1fr)}.bot-results-panel{grid-column:auto;min-height:350px}.bot-empty-state{min-height:150px}}
 @media(max-width:700px){.bot-builder-page{padding:10px!important}.bot-builder-toolbar{align-items:flex-start;flex-wrap:wrap}.bot-run-group{width:100%;flex-wrap:wrap}.bot-run-status{flex:1;text-align:right}.bot-builder-grid{grid-template-columns:1fr;min-height:0}.bot-results-panel{grid-column:auto;min-height:420px}.bot-parameters,.bot-risk-inputs{grid-template-columns:1fr 1fr}#blocklyWorkspace{height:440px;min-height:380px}.bot-editor-label{flex-direction:column;gap:3px}}
 </style>
+<style id="strader-workspace-refresh">
+/* STRADER workspace refresh — TraderScheme-inspired tool hub */
+:root{--bg:#080f1b;--panel:#101b2b;--panel2:#142337;--green:#35d49a;--muted:#91a4bb;--line:#24354b}
+body{background:radial-gradient(ellipse at 50% -20%,#18334a 0%,#080f1b 58%);color:#eef5fb;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{z-index:30;background:rgba(8,17,30,.92);backdrop-filter:blur(16px);border-bottom:1px solid #26394e;padding:13px clamp(14px,3vw,42px)}
+.logo{font-size:23px;letter-spacing:2.4px;color:#43e0a6}
+.logo:after{content:" TRADING WORKSPACE";display:inline-block;margin-left:12px;padding:5px 8px;border:1px solid #2b4b4b;border-radius:5px;color:#91b8ad;font-size:9px;letter-spacing:1.3px;vertical-align:middle}
+.status{color:#a8bbce;font-weight:650;letter-spacing:.04em}
+main{max-width:1440px;padding:22px clamp(10px,2vw,28px)}
+.welcome{display:flex;align-items:end;justify-content:space-between;gap:12px}
+.welcome h1{font-size:clamp(22px,3vw,30px);letter-spacing:-.04em}
+.account-switch{background:#0b1726;border-color:#263a50;box-shadow:0 8px 24px #0002}
+.account-choice{font-size:11px;letter-spacing:1.2px}
+.grid{gap:12px;margin:14px 0 18px}
+.grid>.panel{position:relative;overflow:hidden;background:linear-gradient(145deg,#142439,#0e1929);border:1px solid #2a3d53;border-radius:13px;box-shadow:0 10px 28px #0002}
+.grid>.panel:after{content:"";position:absolute;top:0;left:0;width:3px;height:100%;background:#36d49a;opacity:.7}
+.grid .muted{letter-spacing:.025em}
+.metric{font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+.tabs{display:flex;gap:7px;overflow-x:auto;flex-wrap:nowrap;padding:5px 2px 10px;margin:12px 0 10px;border-bottom:1px solid #26394e;scrollbar-width:thin}
+.tab{flex:0 0 auto;border:1px solid transparent;background:transparent;color:#9db0c5;border-radius:8px;padding:10px 14px;font-size:12px;font-weight:750;transition:all .16s}
+.tab:hover{background:#14263a;color:#eaf4ff;border-color:#30465f}
+.tab.active{background:linear-gradient(135deg,#35d49a,#22b982);color:#061b15;border-color:#35d49a;box-shadow:0 5px 16px #1acb8a24}
+.content.panel{background:linear-gradient(145deg,rgba(17,31,49,.98),rgba(10,20,34,.98));border:1px solid #26394f;border-radius:14px;box-shadow:0 16px 40px #0002}
+.panel h2{letter-spacing:-.02em}
+.market{background:linear-gradient(145deg,#172a40,#101c2d);border-color:#2b4058}
+.market:hover{border-color:#35d49a;box-shadow:0 8px 20px #0003}
+.action,.scanner-best-action{background:linear-gradient(135deg,#3ce0a6,#22b982);color:#061a14;border-radius:9px;font-weight:850;box-shadow:0 6px 18px #24c98c20}
+input,select{background:#0a1727;border-color:#2a4058}
+input:focus,select:focus{outline:2px solid #35d49a55;border-color:#35d49a}
+.notice{border:1px solid #2a4058;background:#102137;border-radius:10px}
+#manual.panel,#scanner.panel,#markets.panel,#account.panel,#admin.panel{padding:clamp(10px,1.4vw,18px)}
+footer{color:#8195ac}
+@media(min-width:1000px){.tabs{position:sticky;top:58px;z-index:20;background:#080f1bf2;backdrop-filter:blur(12px)}}
+@media(max-width:600px){.logo:after{display:none}header{padding:10px 12px}.tabs{top:0;margin-top:8px}.tab{padding:10px 12px}.grid>.panel{min-height:84px}}
+</style>
 </head>
 <body>
 <header><div class="logo">STRADER</div><div class="status" id="workspaceMode">TRADING WORKSPACE · DEMO ACCOUNT</div></header>
@@ -546,10 +581,10 @@ footer{color:#8993a0}
 <div class="panel"><div class="muted">Connection</div><div class="metric" id="connectionMetric" style="color:#f4c66a">Not connected</div><div class="muted" id="connectionNote">Deriv authorization is not configured</div></div>
 </section>
 <div class="tabs">
-<button type="button" class="tab active" data-tab="markets" onclick="straderShowTab('markets',this)">Market watch</button>
-<button type="button" class="tab" data-tab="scanner" onclick="straderShowTab('scanner',this)">AI Scanner</button>
-<button type="button" class="tab" data-tab="manual" onclick="straderShowTab('manual',this)">Trade</button>
-<button type="button" class="tab" data-tab="bot" onclick="straderShowTab('bot',this)">Auto trader</button>
+<button type="button" class="tab active" data-tab="markets" onclick="straderShowTab('markets',this)">Markets</button>
+<button type="button" class="tab" data-tab="scanner" onclick="straderShowTab('scanner',this)">AI Insights</button>
+<button type="button" class="tab" data-tab="manual" onclick="straderShowTab('manual',this)">Manual Trader</button>
+<button type="button" class="tab" data-tab="bot" onclick="straderShowTab('bot',this)">Auto Trader</button>
 <button type="button" class="tab" data-tab="account" onclick="straderShowTab('account',this)">Account</button>
 <button type="button" class="tab" data-tab="admin" id="adminTabButton" style="display:none" onclick="straderShowTab('admin',this)">Admin</button>
 </div>
