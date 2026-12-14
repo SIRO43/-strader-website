@@ -568,6 +568,7 @@ input:focus,select:focus{outline:2px solid #35d49a55;border-color:#35d49a}
 footer{color:#8195ac}
 @media(min-width:1000px){.tabs{position:sticky;top:58px;z-index:20;background:#080f1bf2;backdrop-filter:blur(12px)}}
 @media(max-width:600px){.logo:after{display:none}header{padding:10px 12px}.tabs{top:0;margin-top:8px}.tab{padding:10px 12px}.grid>.panel{min-height:84px}}
+.digitlab-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}.digitlab-toolbar label{margin:0}.digitlab-toolbar select{width:auto;min-width:170px}.digitlab-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}.digitlab-metrics>div,.digitlab-card{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1);border-radius:11px;padding:12px;min-width:0}.digitlab-metrics span{display:block;color:#9eacc0;font-size:10px}.digitlab-metrics strong{display:block;font-size:18px;margin-top:6px;font-variant-numeric:tabular-nums}.digitlab-layout{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}.digitlab-card h3{font-size:13px;margin:0 0 12px}.digitlab-bars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.digitlab-bar{min-width:0;text-align:center}.digitlab-bar-track{height:90px;display:flex;align-items:flex-end;justify-content:center;background:#0a1727;border-radius:7px;overflow:hidden}.digitlab-bar-fill{width:65%;min-height:2px;background:linear-gradient(180deg,#52e4b0,#159b75);border-radius:5px 5px 0 0}.digitlab-bar b{display:block;font-size:12px;margin-top:5px}.digitlab-bar small{display:block;color:#9eacc0;font-size:10px;margin-top:2px}.digitlab-check{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:11px}.digitlab-check span{color:#9eacc0}.digitlab-check strong{text-align:right}.digitlab-footnote{font-size:10px;line-height:1.5;margin:12px 0 0}@media(max-width:640px){.digitlab-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.digitlab-layout{grid-template-columns:1fr}.digitlab-bar-track{height:70px}}
 </style>
 </head>
 <body>
@@ -583,6 +584,7 @@ footer{color:#8195ac}
 <div class="tabs">
 <button type="button" class="tab active" data-tab="markets" onclick="straderShowTab('markets',this)">Markets</button>
 <button type="button" class="tab" data-tab="scanner" onclick="straderShowTab('scanner',this)">AI Insights</button>
+<button type="button" class="tab" data-tab="digitlab" onclick="straderShowTab('digitlab',this)">Digit Lab</button>
 <button type="button" class="tab" data-tab="manual" onclick="straderShowTab('manual',this)">Manual Trader</button>
 <button type="button" class="tab" data-tab="bot" onclick="straderShowTab('bot',this)">Auto Trader</button>
 <button type="button" class="tab" data-tab="account" onclick="straderShowTab('account',this)">Account</button>
@@ -654,6 +656,14 @@ function straderShowTab(id,button){
 .scanner-foot{font-size:11px;margin-top:12px}
 @media(max-width:640px){.scanner-results{grid-template-columns:1fr}.scanner-summary{gap:6px}.scanner-summary>div{padding:9px}.scanner-summary strong{font-size:16px}.scanner-best{padding:12px}.scanner-best-main{align-items:flex-start}.scanner-best-action{width:100%;min-height:40px}.scanner-best-stats{gap:10px}}
 </style>
+
+<section id="digitlab" class="content panel">
+ <div class="scanner-head"><div><h2>STRADER Digit Lab</h2><p class="muted">Explore the live last-digit distribution for the market selected in Manual Trader.</p></div><span class="scanner-state" id="digitLabFeedState">Waiting for live ticks</span></div>
+ <div class="digitlab-toolbar"><label for="digitLabWindow">Sample window</label><select id="digitLabWindow"><option value="100">Last 100 ticks</option><option value="250">Last 250 ticks</option><option value="500" selected>Last 500 ticks</option><option value="1000">Last 1,000 ticks</option></select><span id="digitLabMarket" class="muted">Selected market</span></div>
+ <div class="digitlab-metrics"><div><span>Sample size</span><strong id="digitLabCount">0</strong></div><div><span>Even digits</span><strong id="digitLabEven">—</strong></div><div><span>Odd digits</span><strong id="digitLabOdd">—</strong></div><div><span>Current streak</span><strong id="digitLabStreak">—</strong></div></div>
+ <div class="digitlab-layout"><div class="digitlab-card"><h3>Digit frequency</h3><div id="digitLabBars" class="digitlab-bars"><div class="muted">Waiting for market data…</div></div></div><div class="digitlab-card"><h3>Distribution checks</h3><div class="digitlab-check"><span>Most frequent digit</span><strong id="digitLabHot">—</strong></div><div class="digitlab-check"><span>Least frequent digit</span><strong id="digitLabCold">—</strong></div><div class="digitlab-check"><span>Observed parity split</span><strong id="digitLabParity">—</strong></div><div class="digitlab-check"><span>Distribution entropy</span><strong id="digitLabEntropy">—</strong></div><p class="muted digitlab-footnote">Frequency and streaks describe past observations only. They do not predict the next tick or change the underlying odds.</p></div></div>
+ <button type="button" class="action" id="digitLabCopy">COPY ANALYSIS</button> <span id="digitLabCopyStatus" class="muted" aria-live="polite"></span>
+</section>
 
 <section id="manual" class="content panel">
 <h2>Place a trade</h2>
@@ -1352,6 +1362,32 @@ function scheduleDigitStatsRender(){
  digitStatsFramePending=true;
  requestAnimationFrame(()=>{digitStatsFramePending=false;renderDigitStats();});
 }
+let digitLabWindow=500;
+function renderDigitLab(){
+ const host=document.getElementById('digitLabBars');if(!host)return;
+ const sample=digitSamples.slice(-digitLabWindow),total=sample.length;
+ const counts=Array(10).fill(0);sample.forEach(d=>{if(Number.isInteger(d)&&d>=0&&d<=9)counts[d]++;});
+ const even=counts.reduce((sum,count,d)=>sum+(d%2===0?count:0),0),odd=total-even;
+ const max=total?Math.max(...counts):-1,min=total?Math.min(...counts):-1;
+ const market=document.getElementById('symbol'),marketName=market?.selectedOptions?.[0]?.textContent||market?.value||'Selected market';
+ const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+ set('digitLabCount',String(total));set('digitLabEven',total?(even/total*100).toFixed(1)+'%':'—');set('digitLabOdd',total?(odd/total*100).toFixed(1)+'%':'—');
+ set('digitLabMarket',marketName+' · '+digitLabWindow+' tick window');set('digitLabFeedState',total?'LIVE · '+total+' samples':'Waiting for live ticks');
+ const last=sample.length?sample[sample.length-1]:null;let streak=0;if(last!==null){for(let i=sample.length-1;i>=0&&sample[i]===last;i--)streak++;}
+ set('digitLabStreak',last===null?'—':String(last)+' × '+streak);
+ set('digitLabHot',total?counts.indexOf(max)+' · '+(max/total*100).toFixed(1)+'%':'—');set('digitLabCold',total?counts.indexOf(min)+' · '+(min/total*100).toFixed(1)+'%':'—');
+ set('digitLabParity',total?(even/total*100).toFixed(1)+'% even / '+(odd/total*100).toFixed(1)+'% odd':'—');
+ const entropy=total?counts.reduce((sum,count)=>{if(!count)return sum;const p=count/total;return sum-p*Math.log2(p);},0):NaN;
+ set('digitLabEntropy',Number.isFinite(entropy)?entropy.toFixed(3)+' / 3.322 bits':'—');
+ if(!total){host.innerHTML='<div class="muted">Waiting for live market data…</div>';return;}
+ host.innerHTML=counts.map((count,d)=>{const pct=count/total*100,height=Math.max(2,pct/100*90);return '<div class="digitlab-bar"><div class="digitlab-bar-track"><div class="digitlab-bar-fill" style="height:'+height.toFixed(1)+'px"></div></div><b>'+d+'</b><small>'+pct.toFixed(1)+'%</small></div>';}).join('');
+}
+document.getElementById('digitLabWindow')?.addEventListener('change',event=>{digitLabWindow=Math.max(100,Math.min(1000,Number(event.target.value)||500));renderDigitLab();});
+document.getElementById('digitLabCopy')?.addEventListener('click',async()=>{
+ const market=document.getElementById('symbol')?.selectedOptions?.[0]?.textContent||'Selected market';
+ const lines=['STRADER Digit Lab',market,'Sample window: '+digitLabWindow+' ticks','Samples loaded: '+digitSamples.slice(-digitLabWindow).length,'Even: '+(document.getElementById('digitLabEven')?.textContent||'—'),'Odd: '+(document.getElementById('digitLabOdd')?.textContent||'—'),'Most frequent: '+(document.getElementById('digitLabHot')?.textContent||'—'),'Least frequent: '+(document.getElementById('digitLabCold')?.textContent||'—'),'Current streak: '+(document.getElementById('digitLabStreak')?.textContent||'—'),'Entropy: '+(document.getElementById('digitLabEntropy')?.textContent||'—'),'Past frequency is descriptive, not predictive.'];
+ const status=document.getElementById('digitLabCopyStatus');try{await navigator.clipboard.writeText(lines.join('\n'));if(status)status.textContent='Analysis copied.';}catch(error){if(status)status.textContent='Clipboard unavailable in this browser.';}
+});
 function renderDigitStats(){
  const grid=document.getElementById('digitGrid');
  if(!grid)return;
@@ -1370,6 +1406,7 @@ function renderDigitStats(){
  if(label)label.textContent=(document.getElementById('symbol')?.selectedOptions[0]?.textContent||'Selected market')+' · latest 1,000 ticks';
  const status=document.getElementById('digitStatus');
  if(status)status.textContent=total+' of 1,000 ticks loaded · live Deriv feed';
+ renderDigitLab();
 }
 function stopDigitConnection(){
  if(digitReconnectTimer){clearTimeout(digitReconnectTimer);digitReconnectTimer=null;}
