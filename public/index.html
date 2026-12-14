@@ -1781,7 +1781,9 @@ document.getElementById('plan').addEventListener('click',async()=>{
   // Send immediately on an open connection; wait for onopen only during a new connection.
   if(demoTradeSocket.readyState===WebSocket.OPEN)sendTradeProposal();
   else demoTradeSocket.onopen=sendTradeProposal;
+  const activeTradeSocket=demoTradeSocket;
   demoTradeSocket.onmessage=(event)=>{
+   if(demoTradeSocket!==activeTradeSocket)return;
    let message;try{message=JSON.parse(event.data)}catch(e){return}
    if(message.error){const detail=[message.error.code,message.error.message].filter(Boolean).join(' · ');finishDemoTrade('Deriv rejected '+(message.req_id===74?'the purchase':message.req_id===73?'the price proposal':'the trading request')+': '+(detail||'Unknown Deriv error')+' · '+selectedContractName()+' on '+document.getElementById('symbol').value+'. No further request was sent.');return;}
    if(message.req_id===73||message.msg_type==='proposal'||message.proposal){
@@ -1867,7 +1869,6 @@ document.getElementById('plan').addEventListener('click',async()=>{
     setTimeout(()=>requestAccountRefresh(),0);
    }
   };
-  const activeTradeSocket=demoTradeSocket;
   demoTradeSocket.onerror=()=>{if(demoTradeSocket!==activeTradeSocket)return;demoTradeSocket=null;demoTradeAccountType=null;demoTradeAccountId=null;demoTradeContractSubscriptionId=null;finishDemoTrade('The secure trading connection failed. Please try BUY again.');};
   demoTradeSocket.onclose=()=>{if(demoTradeSocket!==activeTradeSocket)return;demoTradeSocket=null;demoTradeAccountType=null;demoTradeAccountId=null;demoTradeContractSubscriptionId=null;if(demoTradeBusy)finishDemoTrade('The trading connection closed before completion. Check your Deriv portfolio before retrying.');};
   if(demoTradeSocket.readyState===WebSocket.OPEN)sendTradeProposal();
