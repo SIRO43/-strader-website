@@ -605,6 +605,29 @@ body.strader-authenticated>footer{display:block!important}
 body:not(.strader-authenticated) .strader-landing{display:block}
 @media(max-width:850px){.landing-hero{grid-template-columns:1fr;gap:42px;padding-top:58px}.hero-copy{max-width:700px}.hero-preview{max-width:620px;width:100%;margin:auto;transform:none}.landing-cta{margin-left:20px;margin-right:20px}.tools-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){.landing-nav{height:62px;padding:0 15px}.landing-brand{font-size:16px}.brand-mark{width:30px;height:30px}.landing-nav-links{display:none}.landing-login-small{padding:9px 12px}.landing-hero{padding:54px 18px 45px;gap:32px}.hero-copy h1{font-size:43px;letter-spacing:-1.8px}.hero-lead{font-size:14px;line-height:1.7}.hero-actions{display:grid;grid-template-columns:1fr}.hero-primary,.hero-secondary{width:100%;min-height:48px}.hero-trust{gap:10px;display:grid}.hero-preview{padding:12px;border-radius:13px}.preview-metrics b{font-size:16px}.landing-strip{justify-content:flex-start;gap:18px;padding:15px 18px;font-size:10px}.landing-section{padding:58px 18px}.steps-grid,.tools-grid{grid-template-columns:1fr;gap:10px}.step-card,.tool-card{padding:18px}.landing-cta{margin:0 14px 35px;padding:22px;display:grid}.landing-cta .hero-primary{width:100%}.faq-section{padding-top:20px}.workspace-header-right{gap:8px}.workspace-signout{padding:7px 9px}.status{max-width:48%;text-align:right;line-height:1.3}}
+
+/* TraderScheme-inspired STRADER workspace home; existing trade panels and APIs are retained */
+.scheme-accountbar{height:54px;position:relative;top:auto;background:#fff;color:#172435;box-shadow:none;border:0;padding:0 18px;z-index:30}
+.scheme-accountbar .logo{color:#263b56;text-shadow:none;font-size:19px;letter-spacing:1.2px}.scheme-accountbar .logo small{font-size:9px;color:#18a9b7;letter-spacing:1px}
+.scheme-account-actions{display:flex;align-items:center;gap:16px;color:#34475a;font-size:12px}.scheme-account-actions a{color:#34475a;text-decoration:none}.scheme-currency{padding:7px 12px;border:1px solid #e0e7ef;border-radius:7px}.scheme-account-actions strong{color:#15a58f;font-size:13px}
+.scheme-accountbar .status{background:#eef7f5;border:0;color:#168c79;padding:6px 9px;font-size:10px}.scheme-accountbar .workspace-signout{background:#f2f5f8;color:#33465a;border:1px solid #dce4ed;border-radius:6px;padding:7px 10px}
+.scheme-main{max-width:none!important;padding:0!important;margin:0!important;min-height:calc(100vh - 54px);background:#030a19}
+.scheme-nav{height:47px;display:flex;align-items:stretch;gap:0;overflow-x:auto;white-space:nowrap;background:#071225;border-bottom:1px solid #15314d;padding:0 12px;scrollbar-width:thin}
+.scheme-nav button{border:0;border-radius:0;background:transparent;color:#d5e3f1;padding:0 17px;font-size:12px;font-weight:750;cursor:pointer;display:flex;align-items:center;gap:9px;flex:0 0 auto}.scheme-nav button:first-child{color:#28c6d0}.scheme-nav button:hover,.scheme-nav button.scheme-nav-active{background:#16aebe;color:#061827}
+.scheme-home{min-height:calc(100vh - 101px);position:relative;display:flex;flex-direction:column;justify-content:center;overflow:hidden;padding:32px 3.5% 72px;background:radial-gradient(ellipse at 50% 56%,#0a1c3a 0%,#030b1c 54%,#020817 100%)}
+.scheme-home:before{content:"";position:absolute;inset:0;opacity:.75;pointer-events:none;background:linear-gradient(115deg,transparent 0 12%,#073a7655 12.2%,transparent 12.6% 25%,#0d4b9b44 25.3%,transparent 25.7% 72%,#0d4b9b44 72.3%,transparent 72.7%),repeating-linear-gradient(0deg,transparent 0 42px,#0c4c8a22 43px,#0c4c8a22 44px),repeating-linear-gradient(90deg,transparent 0 62px,#0c4c8a22 63px,#0c4c8a22 64px)}
+.scheme-home:after{content:"";position:absolute;left:-5%;right:-5%;bottom:0;height:34%;opacity:.8;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 28px,#0878cc45 29px,#0878cc45 30px),repeating-linear-gradient(90deg,transparent 0 58px,#0878cc45 59px,#0878cc45 60px);transform:perspective(260px) rotateX(55deg);transform-origin:bottom}
+.scheme-market-ticker{position:absolute;top:0;left:0;right:0;z-index:2;min-height:34px;display:flex;align-items:center;gap:12px;padding:0 18px;background:#07101f;border-bottom:1px solid #163451;color:#94abc5;font-size:10px;letter-spacing:.08em}.scheme-market-ticker b{color:#28d5b5}.scheme-ticker-spacer{flex:1}
+.scheme-hero{position:relative;z-index:1;width:min(1180px,100%);margin:20px auto 0;text-align:center}.scheme-eyebrow{font-size:10px;letter-spacing:.25em;font-weight:800;color:#a9bdd4;margin-bottom:26px}.scheme-eyebrow i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#37e0bf;margin-right:9px;box-shadow:0 0 12px #37e0bf}.scheme-eyebrow span{color:#42607f;padding:0 8px}.scheme-hero h1{font-size:clamp(28px,4vw,43px);margin:0;color:#eaf5ff;font-weight:850;letter-spacing:-.04em}.scheme-hero h1 span{color:#48d6e5;text-shadow:0 0 25px #21b8df55}.scheme-divider{width:125px;height:12px;margin:15px auto 8px;border-top:1px solid #3b5975;position:relative}.scheme-divider i{position:absolute;top:-5px;left:calc(50% - 4px);width:8px;height:8px;transform:rotate(45deg);border:1px solid #4dd4dd;background:#07172b}.scheme-hero>p{font-size:17px;color:#9eb4ce;font-style:italic;margin:8px 0 38px}
+.scheme-launch-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;text-align:left}.scheme-launch-card{min-height:210px;position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:22px 20px 17px;border:1px solid #24496a;border-radius:15px;background:linear-gradient(145deg,#10233cdd,#071528f2);color:#eff7ff;text-align:left;cursor:pointer;box-shadow:0 16px 34px #0007;transition:transform .18s,border-color .18s}.scheme-launch-card:hover{transform:translateY(-5px);border-color:#39cde2}.scheme-card-number{font-size:10px;letter-spacing:.14em;color:#9bb2ca;border:1px solid #36516d;border-radius:5px;padding:4px 7px}.scheme-card-icon{position:absolute;right:20px;top:18px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:25px;color:#66b8ff;border:1px solid #28629a;background:#0d2b4c;box-shadow:0 0 18px #258bda33}.scheme-launch-card strong{font-size:16px;margin-top:31px}.scheme-launch-card small{font-size:11px;color:#9fb4ca;margin-top:8px}.scheme-card-link{display:flex;justify-content:space-between;align-items:center;width:100%;border-top:1px solid #28415a;margin-top:auto;padding-top:12px;color:#6bb7ff;font-size:10px;font-weight:800;letter-spacing:.04em}.scheme-card-link b{font-size:17px;border:1px solid #365b7b;border-radius:50%;width:27px;height:27px;display:grid;place-items:center}
+.card-gold{border-top:2px solid #c8a82d}.card-gold .scheme-card-icon{color:#f1d54d;border-color:#85752b;background:#2b2a19}.card-gold .scheme-card-link{color:#f1d54d}.card-cyan{border-top:2px solid #25c9d5}.card-cyan .scheme-card-icon{color:#36e0e8;border-color:#1c8992;background:#0b303c}.card-cyan .scheme-card-link{color:#35dbe6}.card-purple{border-top:2px solid #9b82e8}.card-purple .scheme-card-icon{color:#b5a3ff;border-color:#65519a;background:#211b3d}.card-purple .scheme-card-link{color:#b5a3ff}
+.scheme-risk{position:absolute;z-index:2;bottom:15px;left:14px;padding:9px 14px;border:1px solid #786328;border-radius:22px;background:#211c0b;color:#f5cf54;font-size:10px;font-weight:800;box-shadow:0 0 20px #d9a62b20}
+.scheme-main>.welcome,.scheme-main>.account-switch,.scheme-main>section.grid,.scheme-main>.tabs{display:none!important}
+.scheme-main>.content{display:none!important;max-width:none!important;margin:12px!important}.scheme-main>.content.active{display:block!important}
+.scheme-main:has(.content.active) .scheme-home{display:none!important}
+.scheme-bottom-bar{position:fixed;z-index:35;bottom:0;left:0;right:0;height:35px;background:#f4f7fa;color:#52657a;border-top:1px solid #ccd7e2;display:flex;align-items:center;justify-content:flex-end;gap:18px;padding:0 16px;font-size:10px}
+@media(max-width:850px){.scheme-launch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.scheme-home{padding:55px 18px 70px}.scheme-launch-card{min-height:185px}.scheme-hero>p{margin-bottom:24px}.scheme-nav button{padding:0 12px}}
+@media(max-width:560px){.scheme-accountbar{height:50px;padding:0 10px}.scheme-accountbar .logo{font-size:16px}.scheme-account-actions{gap:7px;font-size:10px}.scheme-account-actions a,.scheme-account-actions .status{display:none}.scheme-account-actions strong{font-size:10px}.scheme-account-actions .workspace-signout{font-size:10px;padding:6px}.scheme-nav{height:43px;padding:0 4px}.scheme-nav button{font-size:11px;padding:0 11px}.scheme-nav button span{font-size:10px}.scheme-market-ticker{font-size:9px;gap:7px;padding:0 8px}.scheme-home{min-height:calc(100vh - 93px);padding:55px 12px 64px}.scheme-eyebrow{font-size:8px;letter-spacing:.15em;margin-bottom:18px}.scheme-hero h1{font-size:28px}.scheme-hero>p{font-size:13px;margin:7px 0 20px}.scheme-launch-grid{gap:9px}.scheme-launch-card{min-height:170px;padding:14px 12px;border-radius:11px}.scheme-card-icon{width:37px;height:37px;right:12px;top:12px;font-size:20px}.scheme-card-number{font-size:8px}.scheme-launch-card strong{font-size:13px;margin-top:27px}.scheme-launch-card small{font-size:9px;line-height:1.35}.scheme-card-link{font-size:8px;padding-top:9px}.scheme-card-link b{width:22px;height:22px;font-size:13px}.scheme-risk{bottom:10px;left:9px;font-size:9px}.scheme-bottom-bar{height:30px;font-size:9px;gap:8px;padding:0 8px}}
 </style></head>
 <body>
 <section id="straderLanding" class="strader-landing" aria-label="STRADER welcome">
@@ -636,8 +659,24 @@ body:not(.strader-authenticated) .strader-landing{display:block}
  </section>
  <footer class="landing-footer"><div class="landing-brand"><span class="brand-mark">S</span><span>STRADER</span></div><p>Independent third-party trading workspace. Not affiliated with or endorsed by Deriv.</p><p>Trading involves risk. You can lose some or all of your invested capital. Use demo mode to practise.</p><span>© 2026 STRADER</span></footer>
 </section>
-<header><div class="logo">STRADER</div><div class="workspace-header-right"><div class="status" id="workspaceMode">TRADING WORKSPACE · DEMO ACCOUNT</div><button type="button" class="workspace-signout" id="straderSignout">Sign out</button></div></header>
-<main>
+<header class="scheme-accountbar"><div class="logo">STRADER <small>TRADING</small></div><div class="scheme-account-actions"><a href="#" onclick="straderShowTab('admin',document.getElementById('adminTabButton'));return false">Reports</a><span class="scheme-currency">USD</span><strong id="balanceMetricTop">— USD</strong><span class="status" id="workspaceMode">DEMO</span><button type="button" class="workspace-signout" id="straderSignout">Sign out</button></div></header>
+<main class="scheme-main">
+<section id="schemeHome" class="scheme-home">
+ <div class="scheme-market-ticker"><span>MARKET STATUS</span><b>● DERIV CONNECTION</b><span id="schemeTickerStatus">Waiting for authorization</span><span class="scheme-ticker-spacer"></span><span>ACCOUNT CURRENCY</span><b>USD</b></div>
+ <div class="scheme-hero">
+  <div class="scheme-eyebrow"><i></i> STRADER <span>/</span> YOUR TRADING WORKSPACE</div>
+  <h1>Trade smarter with <span>STRADER</span></h1>
+  <div class="scheme-divider"><i></i></div>
+  <p>“Protect your capital. Every trade starts with a plan.”</p>
+  <div class="scheme-launch-grid">
+   <button class="scheme-launch-card card-blue" onclick="straderShowTab('bot',document.querySelector('[data-tab=bot]'))"><span class="scheme-card-number">01</span><span class="scheme-card-icon">⌘</span><strong>Load Bot</strong><small>Open your trading strategy</small><span class="scheme-card-link">Choose a bot <b>↗</b></span></button>
+   <button class="scheme-launch-card card-gold" onclick="straderShowTab('bot',document.querySelector('[data-tab=bot]'))"><span class="scheme-card-number">02</span><span class="scheme-card-icon">◇</span><strong>Premium Bots</strong><small>Explore automated strategies</small><span class="scheme-card-link">Explore bot builder <b>↗</b></span></button>
+   <button class="scheme-launch-card card-cyan" onclick="straderShowTab('scanner',document.querySelector('[data-tab=scanner]'))"><span class="scheme-card-number">03</span><span class="scheme-card-icon">◉</span><strong>Speed Bot</strong><small>Configure rapid trade execution</small><span class="scheme-card-link">Launch AI insights <b>↗</b></span></button>
+   <button class="scheme-launch-card card-purple" onclick="straderShowTab('manual',document.querySelector('[data-tab=manual]'))"><span class="scheme-card-number">04</span><span class="scheme-card-icon">☷</span><strong>Manual Trading</strong><small>Full control, trade your way</small><span class="scheme-card-link">Start manual trading <b>↗</b></span></button>
+  </div>
+ </div>
+ <div class="scheme-risk">⚠ <span>Risk Disclaimer</span></div>
+</section>
 <section class="welcome"><h1>Trading dashboard</h1></section>
 <div class="account-switch" role="group" aria-label="Dashboard account"><button type="button" id="dashboardDemo" class="account-choice active" onclick="setDashboardAccount('demo')">DEMO</button><button type="button" id="dashboardReal" data-account="real" class="account-choice" onclick="setDashboardAccount('real')">REAL</button></div>
 <section class="grid">
@@ -645,7 +684,17 @@ body:not(.strader-authenticated) .strader-landing{display:block}
 <div class="panel"><div class="muted">Open positions</div><div class="metric" id="positionsMetric">—</div><div class="muted" id="positionsNote">Live account connection required</div></div>
 <div class="panel"><div class="muted">Connection</div><div class="metric" id="connectionMetric" style="color:#f4c66a">Not connected</div><div class="muted" id="connectionNote">Deriv authorization is not configured</div></div>
 </section>
-<div class="tabs">
+<nav class="scheme-nav" aria-label="Trading tools">
+ <button class="scheme-nav-active" onclick="straderShowTab('schemeHome',this)">▦ <span>Dashboard</span></button>
+ <button onclick="straderShowTab('bot',document.querySelector('[data-tab=bot]'))">⚙ <span>Bot Builder</span></button>
+ <button onclick="straderShowTab('manual',document.querySelector('[data-tab=manual]'))">☁ <span>Cloud Trader</span></button>
+ <button onclick="straderShowTab('bot',document.querySelector('[data-tab=bot]'))">▣ <span>Free Bots</span></button>
+ <button onclick="straderShowTab('bulk',document.querySelector('[data-tab=bulk]'))">▤ <span>Bulk Trader</span></button>
+ <button onclick="straderShowTab('scanner',document.querySelector('[data-tab=scanner]'))">⌕ <span>Analysis Tools</span></button>
+ <button onclick="straderShowTab('digitlab',document.querySelector('[data-tab=digitlab]'))">◈ <span>Digit Lab</span></button>
+ <button onclick="straderShowTab('bot',document.querySelector('[data-tab=bot]'))">✧ <span>Auto AI</span></button>
+</nav>
+<div class="tabs" style="display:none">
 <button type="button" class="tab active" data-tab="markets" onclick="straderShowTab('markets',this)">Markets</button>
 <button type="button" class="tab" data-tab="scanner" onclick="straderShowTab('scanner',this)">AI Insights</button>
 <button type="button" class="tab" data-tab="digitlab" onclick="straderShowTab('digitlab',this)">Digit Lab</button>
@@ -660,7 +709,11 @@ body:not(.strader-authenticated) .strader-landing{display:block}
 <script>
 function straderShowTab(id,button){
  document.querySelectorAll('.tabs .tab').forEach(function(tab){tab.classList.toggle('active',tab===button)});
+ document.querySelectorAll('.scheme-nav button').forEach(function(tab){tab.classList.toggle('scheme-nav-active',tab===button)});
+ const home=document.getElementById('schemeHome');
+ if(home)home.style.display=id==='schemeHome'?'flex':'none';
  document.querySelectorAll('.content').forEach(function(panel){panel.classList.toggle('active',panel.id===id)});
+ const legacy=document.querySelector('.tabs');if(legacy)legacy.style.display='none';
 }
 </script>
 <section id="markets" class="content active panel">
@@ -2427,5 +2480,6 @@ bulkPreview();</script><script id="strader-auth-gate">
   window.location.replace('/');
  });
 })();
-</script></body>
+</script><div class="scheme-bottom-bar"><span>STRADER · TRADING WORKSPACE</span><span>Execution: READY</span><span>USD</span><button type="button" onclick="document.documentElement.requestFullscreen?.()" style="border:0;background:transparent;color:#52657a;cursor:pointer">⛶</button></div>
+</body>
 </html>
