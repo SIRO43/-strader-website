@@ -669,10 +669,10 @@ body:not(.strader-authenticated) .strader-landing{display:block}
   <div class="scheme-divider"><i></i></div>
   <p>“Protect your capital. Every trade starts with a plan.”</p>
   <div class="scheme-launch-grid">
-   <button class="scheme-launch-card card-blue" onclick="straderShowTab('bot',document.querySelector('[data-tab=bot]'))"><span class="scheme-card-number">01</span><span class="scheme-card-icon">⌘</span><strong>Load Bot</strong><small>Open your trading strategy</small><span class="scheme-card-link">Choose a bot <b>↗</b></span></button>
+   <button class="scheme-launch-card card-blue" onclick="straderShowTab('bot',this)"><span class="scheme-card-number">01</span><span class="scheme-card-icon">⌘</span><strong>Load Bot</strong><small>Open your trading strategy</small><span class="scheme-card-link">Choose a bot <b>↗</b></span></button>
    <button class="scheme-launch-card card-gold" onclick="straderShowTab('bot',document.querySelector('[data-tab=bot]'))"><span class="scheme-card-number">02</span><span class="scheme-card-icon">◇</span><strong>Premium Bots</strong><small>Explore automated strategies</small><span class="scheme-card-link">Explore bot builder <b>↗</b></span></button>
-   <button class="scheme-launch-card card-cyan" onclick="straderShowTab('scanner',document.querySelector('[data-tab=scanner]'))"><span class="scheme-card-number">03</span><span class="scheme-card-icon">◉</span><strong>Speed Bot</strong><small>Configure rapid trade execution</small><span class="scheme-card-link">Launch AI insights <b>↗</b></span></button>
-   <button class="scheme-launch-card card-purple" onclick="straderShowTab('manual',document.querySelector('[data-tab=manual]'))"><span class="scheme-card-number">04</span><span class="scheme-card-icon">☷</span><strong>Manual Trading</strong><small>Full control, trade your way</small><span class="scheme-card-link">Start manual trading <b>↗</b></span></button>
+   <button class="scheme-launch-card card-cyan" onclick="straderShowTab('scanner',this)"><span class="scheme-card-number">03</span><span class="scheme-card-icon">◉</span><strong>Speed Bot</strong><small>Configure rapid trade execution</small><span class="scheme-card-link">Launch AI insights <b>↗</b></span></button>
+   <button class="scheme-launch-card card-purple" onclick="straderShowTab('manual',this)"><span class="scheme-card-number">04</span><span class="scheme-card-icon">☷</span><strong>Manual Trading</strong><small>Full control, trade your way</small><span class="scheme-card-link">Start manual trading <b>↗</b></span></button>
   </div>
  </div>
  <div class="scheme-risk">⚠ <span>Risk Disclaimer</span></div>
@@ -689,9 +689,9 @@ body:not(.strader-authenticated) .strader-landing{display:block}
  <button onclick="straderShowTab('bot',document.querySelector('[data-tab=bot]'))">⚙ <span>Bot Builder</span></button>
  <button onclick="straderShowTab('manual',document.querySelector('[data-tab=manual]'))">☁ <span>Cloud Trader</span></button>
  <button onclick="straderShowTab('bot',document.querySelector('[data-tab=bot]'))">▣ <span>Free Bots</span></button>
- <button onclick="straderShowTab('bulk',document.querySelector('[data-tab=bulk]'))">▤ <span>Bulk Trader</span></button>
+ <button onclick="straderShowTab('bulk',this)">▤ <span>Bulk Trader</span></button>
  <button onclick="straderShowTab('scanner',document.querySelector('[data-tab=scanner]'))">⌕ <span>Analysis Tools</span></button>
- <button onclick="straderShowTab('digitlab',document.querySelector('[data-tab=digitlab]'))">◈ <span>Digit Lab</span></button>
+ <button onclick="straderShowTab('digitlab',this)">◈ <span>Digit Lab</span></button>
  <button onclick="straderShowTab('bot',document.querySelector('[data-tab=bot]'))">✧ <span>Auto AI</span></button>
 </nav>
 <div class="tabs" style="display:none">
@@ -716,7 +716,7 @@ function straderShowTab(id,button){
  const legacy=document.querySelector('.tabs');if(legacy)legacy.style.display='none';
 }
 </script>
-<section id="markets" class="content active panel">
+<section id="markets" class="content panel">
 <div class="market-heading"><div><h2>Markets</h2><div class="market-subtitle">Choose a market to open its trading workspace.</div></div><span class="muted">DERIV MARKETS</span></div>
 <div class="market-list" id="marketList">
 <div class="market"><span class="market-icon">V</span><span class="market-info"><span class="market-name">Volatility 10 Index</span><span class="market-symbol">R_10</span></span><span class="market-open">TRADE ›</span></div>
