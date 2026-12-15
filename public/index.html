@@ -625,7 +625,8 @@ body:not(.strader-authenticated) .strader-landing{display:block}
 .scheme-main>.welcome,.scheme-main>.account-switch,.scheme-main>section.grid,.scheme-main>.tabs{display:none!important}
 .scheme-main>.content{display:none!important;max-width:none!important;margin:12px!important}.scheme-main>.content.active{display:block!important}
 .scheme-main:has(.content.active) .scheme-home{display:none!important}
-.scheme-bottom-bar{position:fixed;z-index:35;bottom:0;left:0;right:0;height:35px;background:#f4f7fa;color:#52657a;border-top:1px solid #ccd7e2;display:flex;align-items:center;justify-content:flex-end;gap:18px;padding:0 16px;font-size:10px}
+.scheme-bottom-bar{display:none;position:fixed;z-index:35;bottom:0;left:0;right:0;height:35px;background:#f4f7fa;color:#52657a;border-top:1px solid #ccd7e2;display:flex;align-items:center;justify-content:flex-end;gap:18px;padding:0 16px;font-size:10px}
+body.strader-authenticated .scheme-bottom-bar{display:flex}
 @media(max-width:850px){.scheme-launch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.scheme-home{padding:55px 18px 70px}.scheme-launch-card{min-height:185px}.scheme-hero>p{margin-bottom:24px}.scheme-nav button{padding:0 12px}}
 @media(max-width:560px){.scheme-accountbar{height:50px;padding:0 10px}.scheme-accountbar .logo{font-size:16px}.scheme-account-actions{gap:7px;font-size:10px}.scheme-account-actions a,.scheme-account-actions .status{display:none}.scheme-account-actions strong{font-size:10px}.scheme-account-actions .workspace-signout{font-size:10px;padding:6px}.scheme-nav{height:43px;padding:0 4px}.scheme-nav button{font-size:11px;padding:0 11px}.scheme-nav button span{font-size:10px}.scheme-market-ticker{font-size:9px;gap:7px;padding:0 8px}.scheme-home{min-height:calc(100vh - 93px);padding:55px 12px 64px}.scheme-eyebrow{font-size:8px;letter-spacing:.15em;margin-bottom:18px}.scheme-hero h1{font-size:28px}.scheme-hero>p{font-size:13px;margin:7px 0 20px}.scheme-launch-grid{gap:9px}.scheme-launch-card{min-height:170px;padding:14px 12px;border-radius:11px}.scheme-card-icon{width:37px;height:37px;right:12px;top:12px;font-size:20px}.scheme-card-number{font-size:8px}.scheme-launch-card strong{font-size:13px;margin-top:27px}.scheme-launch-card small{font-size:9px;line-height:1.35}.scheme-card-link{font-size:8px;padding-top:9px}.scheme-card-link b{width:22px;height:22px;font-size:13px}.scheme-risk{bottom:10px;left:9px;font-size:9px}.scheme-bottom-bar{height:30px;font-size:9px;gap:8px;padding:0 8px}}
 </style></head>
@@ -2480,6 +2481,7 @@ bulkPreview();</script><script id="strader-auth-gate">
   window.location.replace('/');
  });
 })();
-</script><div class="scheme-bottom-bar"><span>STRADER · TRADING WORKSPACE</span><span>Execution: READY</span><span>USD</span><button type="button" onclick="document.documentElement.requestFullscreen?.()" style="border:0;background:transparent;color:#52657a;cursor:pointer">⛶</button></div>
+</script><script id="strader-top-balance-sync">(function(){const source=document.getElementById('balanceMetric');const target=document.getElementById('balanceMetricTop');if(!source||!target)return;const sync=()=>{const value=(source.textContent||'').trim();target.textContent=value&&value!=='—'?value+' USD':'— USD';};new MutationObserver(sync).observe(source,{childList:true,subtree:true,characterData:true});sync();})();</script>
+<div class="scheme-bottom-bar"><span>STRADER · TRADING WORKSPACE</span><span>Execution: READY</span><span>USD</span><button type="button" onclick="document.documentElement.requestFullscreen?.()" style="border:0;background:transparent;color:#52657a;cursor:pointer">⛶</button></div>
 </body>
 </html>
