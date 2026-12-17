@@ -584,6 +584,26 @@ footer{color:#8993a0}
 @media(max-width:650px){#manual.scheme-manual{padding:9px}.scheme-trade-layout{grid-template-columns:1fr}.scheme-order-panel{order:2}.scheme-chart-column{order:1}.scheme-market-select{padding:8px;gap:6px}.scheme-market-select select{font-size:13px;min-height:40px}.scheme-price-read strong{font-size:14px}#manual .scheme-price-chart #priceChart{height:300px}#manual .scheme-stats .digit-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.scheme-order-panel{padding:10px}.scheme-pnl{grid-template-columns:1fr 1fr}}
 @media(max-width:380px){.scheme-market-select{align-items:stretch;flex-direction:column}.scheme-price-read{align-items:flex-start}.scheme-pnl{grid-template-columns:1fr}}
 
+
+/* Over/Under ticket controls */
+#manual .scheme-duration-slider{padding:0;min-height:22px;border:0;background:transparent;accent-color:#52b9b0}
+.scheme-duration-caption{display:flex;justify-content:space-between;align-items:center;color:#8b96a0;font-size:9px;margin-top:2px}
+.scheme-duration-caption strong{color:#354454;font-size:11px}
+.scheme-digit-picker{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:8px}
+.scheme-digit-picker button{border:1px solid #dce2e7;border-radius:5px;background:#fff;color:#42505d;min-height:32px;font-weight:750;cursor:pointer}
+.scheme-digit-picker button.active{background:#dcefed;border-color:#54aaa2;color:#237d76}
+.scheme-direction-actions{display:none;gap:8px;margin-top:10px}
+.scheme-direction-actions button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:50px;padding:10px 12px;border:0;border-radius:5px;color:#fff;font-weight:800;text-align:left;cursor:pointer}
+.scheme-direction-actions button strong{font-size:11px;white-space:nowrap}
+.scheme-direction-over{background:linear-gradient(110deg,#56bdb5,#398e8b)}
+.scheme-direction-under{background:linear-gradient(110deg,#f05252,#d8323d)}
+#manual.scheme-digit-mode .scheme-direction-actions{display:grid}
+#manual.scheme-digit-mode #plan{display:none}
+#manual.scheme-digit-mode #barrierField{display:block!important}
+#manual.scheme-digit-mode #mobileTradeActions{display:none!important}
+#manual.scheme-digit-mode .scheme-order-panel{padding-bottom:12px}
+@media(max-width:650px){.scheme-direction-actions{grid-template-columns:1fr 1fr;gap:6px}.scheme-direction-actions button{min-height:58px;flex-direction:column;align-items:stretch;justify-content:center}.scheme-direction-actions button strong{white-space:normal}}
+
 </style>
 <style id="strader-workspace-refresh">
 /* STRADER workspace refresh — TraderScheme-inspired tool hub */
@@ -851,11 +871,12 @@ function straderShowTab(id,button){
    <div class="scheme-control"><label for="direction">Contract type</label><select id="direction"><option value="CALL">Rise</option><option value="PUT">Fall</option><option value="DIGITOVER">Over</option><option value="DIGITUNDER">Under</option></select></div>
    <div class="scheme-control"><label for="accountType">Trading account</label><select id="accountType"><option value="demo" selected>Demo account · virtual funds</option><option value="real">Real account · real money</option></select></div>
    <div class="scheme-control"><label for="stake">Stake</label><div class="scheme-stepper"><button type="button" id="stakeMinus" aria-label="Decrease stake">−</button><input id="stake" type="number" min="0.35" max="10" step="0.01" value="1"><span>USD</span><button type="button" id="stakePlus" aria-label="Increase stake">+</button></div></div>
-   <div class="scheme-control"><label for="duration" id="durationLabel">Duration (ticks)</label><input id="duration" type="number" min="1" max="10" step="1" value="5"></div>
-   <div id="barrierField" class="scheme-control" style="display:none"><label for="barrier">Prediction digit (0–9)</label><input id="barrier" type="number" min="0" max="9" step="1" value="5"></div>
+   <div class="scheme-control"><label for="duration" id="durationLabel">Ticks</label><input id="duration" type="number" min="1" max="10" step="1" value="5"><input id="schemeDurationSlider" type="range" min="1" max="10" step="1" value="5" aria-label="Contract duration in ticks" class="scheme-duration-slider"><div class="scheme-duration-caption"><span>1 tick</span><strong id="schemeDurationValue">5 Ticks</strong><span>10 ticks</span></div></div>
+   <div id="barrierField" class="scheme-control" style="display:none"><label for="barrier">Last digit prediction</label><input id="barrier" type="number" min="0" max="9" step="1" value="5"><div class="scheme-digit-picker" id="schemeDigitPicker" aria-label="Choose prediction digit"><button type="button" data-digit="0" class="">0</button><button type="button" data-digit="1" class="">1</button><button type="button" data-digit="2" class="">2</button><button type="button" data-digit="3" class="">3</button><button type="button" data-digit="4" class="">4</button><button type="button" data-digit="5" class="active">5</button><button type="button" data-digit="6" class="">6</button><button type="button" data-digit="7" class="">7</button><button type="button" data-digit="8" class="">8</button><button type="button" data-digit="9" class="">9</button></div></div>
    <div id="growthField" class="scheme-control" style="display:none"><label for="growthRate">Accumulator growth rate</label><select id="growthRate"><option value="0.01">1%</option><option value="0.02">2%</option><option value="0.03" selected>3%</option><option value="0.04">4%</option><option value="0.05">5%</option></select></div>
    <div class="scheme-payout-note"><span>Order status</span><strong id="contractAvailability" aria-live="polite">Checking available contracts…</strong></div>
    <div class="scheme-risk-note" id="realRiskNotice">Demo is selected by default. Real trades use your actual Deriv balance and can lose money.</div>
+   <div class="scheme-direction-actions" id="schemeDigitActions"><button type="button" class="scheme-direction-over" id="schemeOverButton"><span>↗ &nbsp; Over</span><strong id="schemeOverPayout">Live quote at purchase</strong></button><button type="button" class="scheme-direction-under" id="schemeUnderButton"><span>↘ &nbsp; Under</span><strong id="schemeUnderPayout">Live quote at purchase</strong></button></div>
    <button class="action buy-green scheme-buy-button" id="plan" type="button">↗ &nbsp; BUY</button>
    <div class="notice scheme-result" id="planresult" aria-live="polite">Choose your account and contract, then tap BUY to place the trade.</div>
    <div class="scheme-pnl"><div><span>Current trade P/L</span><strong id="tradeLivePnl">—</strong></div><div><span>Session closed P/L</span><strong id="tradeSessionPnl">0.00 USD</strong></div></div>
@@ -2540,6 +2561,48 @@ bulkPreview();</script><script id="strader-auth-gate">
  };
  minus.addEventListener('click',()=>adjust(-0.1));
  plus.addEventListener('click',()=>adjust(0.1));
+})();
+</script>
+<script id="strader-over-under-ticket">
+(function(){
+ const root=document.getElementById('manual'),type=document.getElementById('direction'),plan=document.getElementById('plan');
+ const duration=document.getElementById('duration'),slider=document.getElementById('schemeDurationSlider'),durationValue=document.getElementById('schemeDurationValue');
+ const barrier=document.getElementById('barrier'),picker=document.getElementById('schemeDigitPicker');
+ const over=document.getElementById('schemeOverButton'),under=document.getElementById('schemeUnderButton');
+ if(!root||!type||!plan)return;
+ function syncMode(){
+  const digit=['DIGITOVER','DIGITUNDER'].includes(type.value);
+  root.classList.toggle('scheme-digit-mode',digit);
+  if(digit&&barrier){barrierField.style.display='block';}
+  if(!digit&&barrier){barrierField.style.display='none';}
+  if(over)over.classList.toggle('selected',type.value==='DIGITOVER');
+  if(under)under.classList.toggle('selected',type.value==='DIGITUNDER');
+ }
+ function syncDuration(value){
+  const min=Number(duration.min)||1,max=Number(duration.max)||10;
+  const n=Math.max(min,Math.min(max,Math.round(Number(value)||min)));
+  duration.value=String(n);if(slider)slider.value=String(n);if(durationValue)durationValue.textContent=n+' Ticks';
+ }
+ function selectDigit(value){
+  const n=Math.max(0,Math.min(9,Math.round(Number(value)||0)));
+  barrier.value=String(n);
+  picker?.querySelectorAll('button[data-digit]').forEach(b=>b.classList.toggle('active',Number(b.dataset.digit)===n));
+ }
+ function place(contract){
+  type.value=contract;type.dispatchEvent(new Event('change',{bubbles:true}));
+  syncMode();plan.click();
+ }
+ type.addEventListener('change',syncMode);
+ duration.addEventListener('input',()=>syncDuration(duration.value));
+ slider?.addEventListener('input',()=>syncDuration(slider.value));
+ picker?.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-digit]');if(!button)return;
+  selectDigit(button.dataset.digit);
+ });
+ barrier?.addEventListener('input',()=>selectDigit(barrier.value));
+ over?.addEventListener('click',()=>place('DIGITOVER'));
+ under?.addEventListener('click',()=>place('DIGITUNDER'));
+ syncDuration(duration.value);selectDigit(barrier.value);syncMode();
 })();
 </script>
 </body>
