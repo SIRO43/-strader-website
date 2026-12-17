@@ -533,6 +533,57 @@ footer{color:#8993a0}
 .bot-account-notice{margin-top:12px}
 @media(max-width:1100px){.bot-builder-grid{grid-template-columns:minmax(0,1fr)}.bot-results-panel{grid-column:auto;min-height:350px}.bot-empty-state{min-height:150px}}
 @media(max-width:700px){.bot-builder-page{padding:10px!important}.bot-builder-toolbar{align-items:flex-start;flex-wrap:wrap}.bot-run-group{width:100%;flex-wrap:wrap}.bot-run-status{flex:1;text-align:right}.bot-builder-grid{grid-template-columns:1fr;min-height:0}.bot-results-panel{grid-column:auto;min-height:420px}.bot-parameters,.bot-risk-inputs{grid-template-columns:1fr 1fr}#blocklyWorkspace{height:440px;min-height:380px}.bot-editor-label{flex-direction:column;gap:3px}}
+
+/* TraderScheme-inspired Manual Trader workspace */
+#manual.scheme-manual{padding:14px;background:#fff;color:#17202b;border:1px solid #e2e7ec;border-radius:8px;box-shadow:0 8px 28px #07111f18}
+#manual.scheme-manual label{color:#596575;font-size:12px;font-weight:650;letter-spacing:0;margin:0 0 7px}
+#manual.scheme-manual input,#manual.scheme-manual select{background:#fff;color:#182331;border:1px solid #dce2e8;border-radius:6px;min-height:40px;padding:9px 11px}
+#manual.scheme-manual input:focus,#manual.scheme-manual select:focus{outline:2px solid #58bdb8;border-color:#58bdb8}
+.scheme-manual-top{display:flex;justify-content:space-between;align-items:center;padding:2px 3px 13px;border-bottom:1px solid #e8edf1;margin-bottom:12px}
+.scheme-manual-top h2{font-size:19px;color:#202c38;margin:4px 0 0}
+.scheme-kicker{font-size:9px;letter-spacing:.13em;font-weight:800;color:#82909e}
+.scheme-account-pill{display:flex;align-items:center;gap:7px;color:#4b8d87;font-size:10px;font-weight:800}
+.scheme-live-dot{width:8px;height:8px;border-radius:50%;background:#42b8a9;box-shadow:0 0 0 4px #42b8a91c}
+.scheme-trade-layout{display:grid;grid-template-columns:minmax(0,1fr) 244px;gap:14px;align-items:start}
+.scheme-chart-column{min-width:0}
+.scheme-market-select{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:2px 0 9px;padding:10px 12px;background:#f5f7f8;border:1px solid #e6eaed;border-radius:7px}
+.scheme-market-select>div:first-child{min-width:0;flex:1}.scheme-market-select label{display:block;margin:4px 0 5px!important;color:#273746!important;font-size:14px!important}
+.scheme-market-select select{max-width:340px;font-weight:700}
+.scheme-price-read{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}.scheme-price-read span{font-size:9px;color:#8b98a5;font-weight:800;letter-spacing:.1em}.scheme-price-read strong{font-size:17px;color:#4ca99f;font-variant-numeric:tabular-nums}
+#manual .scheme-price-chart{margin:0;padding:10px;background:#fff;border:1px solid #e5e9ed;border-radius:7px}
+#manual .scheme-price-chart .price-chart-head{display:none}
+#manual .scheme-price-chart .chart-toolbar{margin:0 0 5px;color:#84909c}
+#manual .scheme-price-chart .chart-toolbar button{background:#f5f7f8;border-color:#e0e5e9;color:#687582}
+#manual .scheme-price-chart .chart-toolbar button.active{background:#e2f4f1;border-color:#68b9b0;color:#267e76}
+#manual .scheme-price-chart #priceChart{height:clamp(300px,48vw,520px);background-image:linear-gradient(to right,#edf0f2 1px,transparent 1px),linear-gradient(to bottom,#edf0f2 1px,transparent 1px);background-size:10% 20%;border-radius:4px}
+#manual .scheme-price-chart .price-chart-foot{color:#8c97a2}
+#manual .scheme-stats{margin-top:10px;padding:10px 12px;background:#f5f7f8;border:1px solid #e5e9ed;border-radius:7px}
+.scheme-stats-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}.scheme-stats-head h2{margin:0!important;color:#344150;font-size:13px!important}.scheme-stats-head .muted{font-size:10px}
+#manual .scheme-stats .digit-grid{grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+#manual .scheme-stats .digit-cell{background:transparent;border:0;padding:2px;color:#3c4854}
+#manual .scheme-stats .digit-number{font-size:13px;background:#fff;border:1px solid #e4e8eb}
+#manual .scheme-stats .digit-percent{font-size:10px;color:#76818d}
+#manual .scheme-stats .digit-track{height:3px}
+#manual .scheme-stats .digit-meta{color:#87929d}
+.scheme-order-panel{background:#f4f6f7;border:1px solid #e3e8eb;border-radius:7px;padding:10px;min-width:0}
+.scheme-order-heading{display:flex;flex-direction:column;gap:4px;padding:2px 2px 10px;border-bottom:1px solid #e1e6e9;margin-bottom:8px}.scheme-order-heading strong{font-size:14px;color:#283542}
+.scheme-control{margin:9px 0}.scheme-control>input,.scheme-control>select{width:100%}
+.scheme-stepper{display:grid;grid-template-columns:34px minmax(0,1fr) 32px 34px;align-items:center;background:#fff;border:1px solid #dce2e8;border-radius:6px;overflow:hidden}
+.scheme-stepper button{height:39px;border:0;background:#fff;color:#687582;font-size:19px;cursor:pointer}.scheme-stepper button:hover{background:#edf6f5;color:#338f86}
+.scheme-stepper input{border:0!important;text-align:center;min-width:0;padding:7px 2px!important;min-height:39px!important;font-variant-numeric:tabular-nums}
+.scheme-stepper span{font-size:11px;color:#6d7884;text-align:center}
+.scheme-payout-note{padding:9px 8px;margin:11px 0;background:#fff;border:1px solid #e2e7eb;border-radius:6px;display:flex;flex-direction:column;gap:5px}.scheme-payout-note span{font-size:10px;color:#84909c}.scheme-payout-note strong{font-size:11px;color:#536271;line-height:1.4}
+.scheme-risk-note{font-size:10px;line-height:1.45;color:#77838f;padding:7px 1px}
+#manual .scheme-buy-button{width:100%;min-height:54px;margin:8px 0 0;background:linear-gradient(110deg,#55bdb5,#398e8b);color:#fff;border-radius:5px;text-align:left;padding:0 18px;font-size:15px;letter-spacing:.02em;box-shadow:none}
+#manual .scheme-buy-button:hover{filter:brightness(1.04);transform:none}
+#manual .scheme-result{background:#fff;border:1px solid #e3e8eb;color:#64717e;font-size:10px;min-height:36px;padding:8px;margin-top:8px}
+.scheme-pnl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+.scheme-pnl>div{padding:8px;background:#fff;border:1px solid #e3e8eb;border-radius:6px;min-width:0}
+.scheme-pnl span{display:block;color:#8a96a1;font-size:9px;line-height:1.3}.scheme-pnl strong{display:block;color:#344352;font-size:13px;margin-top:5px;overflow-wrap:anywhere}
+@media(max-width:900px){.scheme-trade-layout{grid-template-columns:minmax(0,1fr) 225px;gap:9px}#manual .scheme-price-chart #priceChart{height:340px}}
+@media(max-width:650px){#manual.scheme-manual{padding:9px}.scheme-trade-layout{grid-template-columns:1fr}.scheme-order-panel{order:2}.scheme-chart-column{order:1}.scheme-market-select{padding:8px;gap:6px}.scheme-market-select select{font-size:13px;min-height:40px}.scheme-price-read strong{font-size:14px}#manual .scheme-price-chart #priceChart{height:300px}#manual .scheme-stats .digit-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.scheme-order-panel{padding:10px}.scheme-pnl{grid-template-columns:1fr 1fr}}
+@media(max-width:380px){.scheme-market-select{align-items:stretch;flex-direction:column}.scheme-price-read{align-items:flex-start}.scheme-pnl{grid-template-columns:1fr}}
+
 </style>
 <style id="strader-workspace-refresh">
 /* STRADER workspace refresh — TraderScheme-inspired tool hub */
@@ -785,41 +836,31 @@ function straderShowTab(id,button){
 </section>
 
 <section id="bulk" class="content panel"><div class="scanner-head"><div><h2>STRADER Bulk Trader</h2><p class="muted">Run a controlled series of the same contract using Manual Trader settings.</p></div><span class="scanner-state">Sequential execution</span></div><div class="digitlab-card"><h3>Batch configuration</h3><div class="bulk-config-grid"><div><label for="bulkCount">Number of trades</label><input id="bulkCount" type="number" min="1" max="10" step="1" value="3"></div><div><label for="bulkMaxLoss">Batch loss stop (USD)</label><input id="bulkMaxLoss" type="number" min="0.01" max="50" step="0.01" value="3.00"></div></div><div class="bulk-summary" id="bulkSummary"></div><label class="bulk-real-confirm" id="bulkRealConfirmWrap" style="display:none"><input id="bulkRealConfirm" type="checkbox"> I understand these orders use real money and can lose the full stake.</label><p class="digitlab-footnote">Uses the market, contract, stake, duration and barrier selected in Manual Trader. The next order waits until the current contract settles. Planned stake exposure is capped at USD 50. The loss stop is checked after settlement and cannot prevent a loss on an order already placed.</p><div class="bulk-actions"><button type="button" class="action" id="bulkStart">REVIEW &amp; START BATCH</button><button type="button" class="action" id="bulkStop" disabled>STOP AFTER CURRENT TRADE</button></div><div class="notice" id="bulkStatus" aria-live="polite">No trades have been submitted.</div><div class="bulk-log" id="bulkLog" aria-live="polite"></div></div></section>
-<section id="manual" class="content panel">
-<h2>Place a trade</h2>
-<div class="price-chart"><div class="price-chart-head"><div class="chart-title-wrap"><strong id="priceChartTitle">Live price chart</strong><span class="chart-mode-label">LINE</span></div><span class="price-current" id="priceCurrent">—</span></div><div class="chart-toolbar" role="group" aria-label="Chart visible tick range"><span>VIEW</span><button type="button" data-chart-range="60">60</button><button type="button" data-chart-range="120" class="active">120</button><button type="button" data-chart-range="300">300</button><button type="button" data-chart-range="1000">1,000</button><span class="chart-toolbar-hint">ticks</span></div><div id="priceChart" role="img" aria-label="Live Deriv price line chart"></div><div class="price-chart-foot"><span id="priceChartStatus">Waiting for Deriv ticks…</span><span id="priceChartRange">—</span></div></div>
-<div class="digit-panel">
- <h2>Last Digit Statistics</h2>
- <p class="muted" id="digitMarketLabel">Selected market · last 1,000 ticks</p>
- <div class="digit-grid" id="digitGrid">
-  <div class="digit-cell"><div class="digit-number">0</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
-  <div class="digit-cell"><div class="digit-number">1</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
-  <div class="digit-cell"><div class="digit-number">2</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
-  <div class="digit-cell"><div class="digit-number">3</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
-  <div class="digit-cell"><div class="digit-number">4</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
-  <div class="digit-cell"><div class="digit-number">5</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
-  <div class="digit-cell"><div class="digit-number">6</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
-  <div class="digit-cell"><div class="digit-number">7</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
-  <div class="digit-cell"><div class="digit-number">8</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
-  <div class="digit-cell"><div class="digit-number">9</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
+<section id="manual" class="content panel scheme-manual">
+ <div class="scheme-manual-top"><div><span class="scheme-kicker">STRADER · MANUAL TRADER</span><h2>Manual Trading</h2></div><div class="scheme-account-pill"><span class="scheme-live-dot"></span><span id="manualLiveStatus">LIVE MARKET</span></div></div>
+ <div class="scheme-trade-layout">
+  <div class="scheme-chart-column">
+   <div class="scheme-market-select"><div><span class="scheme-kicker">SELECT MARKET</span><label for="symbol">Volatility market</label><select id="symbol"><option value="R_10">Volatility 10 Index</option><option value="R_25">Volatility 25 Index</option><option value="R_50">Volatility 50 Index</option><option value="R_75">Volatility 75 Index</option><option value="R_100">Volatility 100 Index</option></select></div><div class="scheme-price-read"><span>LIVE PRICE</span><strong id="priceCurrent">—</strong></div></div>
+   <div class="price-chart scheme-price-chart"><div class="price-chart-head"><div class="chart-title-wrap"><strong id="priceChartTitle">Live price chart</strong><span class="chart-mode-label">LIVE</span></div></div><div class="chart-toolbar" role="group" aria-label="Chart visible tick range"><span>VIEW</span><button type="button" data-chart-range="60">60</button><button type="button" data-chart-range="120" class="active">120</button><button type="button" data-chart-range="300">300</button><button type="button" data-chart-range="1000">1,000</button><span class="chart-toolbar-hint">ticks</span></div><div id="priceChart" role="img" aria-label="Live Deriv price line chart"></div><div class="price-chart-foot"><span id="priceChartStatus">Waiting for Deriv ticks…</span><span id="priceChartRange">—</span></div></div>
+   <div class="digit-panel scheme-stats"><div class="scheme-stats-head"><div><h2>Stats</h2><span class="muted" id="digitMarketLabel">Last 1,000 ticks</span></div><span class="scheme-kicker">LAST DIGITS</span></div><div class="digit-grid" id="digitGrid">
+    <div class="digit-cell"><div class="digit-number">0</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div><div class="digit-cell"><div class="digit-number">1</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div><div class="digit-cell"><div class="digit-number">2</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div><div class="digit-cell"><div class="digit-number">3</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div><div class="digit-cell"><div class="digit-number">4</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div><div class="digit-cell"><div class="digit-number">5</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div><div class="digit-cell"><div class="digit-number">6</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div><div class="digit-cell"><div class="digit-number">7</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div><div class="digit-cell"><div class="digit-number">8</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div><div class="digit-cell"><div class="digit-number">9</div><div class="digit-percent">—%</div><div class="digit-track"><div class="digit-fill"></div></div></div>
+   </div><div class="digit-meta" id="digitStatus">Connecting to live Deriv tick data…</div></div>
+  </div>
+  <aside class="scheme-order-panel">
+   <div class="scheme-order-heading"><span class="scheme-kicker">ORDER TICKET</span><strong>Trade parameters</strong></div>
+   <div class="scheme-control"><label for="direction">Contract type</label><select id="direction"><option value="CALL">Rise</option><option value="PUT">Fall</option><option value="DIGITOVER">Over</option><option value="DIGITUNDER">Under</option></select></div>
+   <div class="scheme-control"><label for="accountType">Trading account</label><select id="accountType"><option value="demo" selected>Demo account · virtual funds</option><option value="real">Real account · real money</option></select></div>
+   <div class="scheme-control"><label for="stake">Stake</label><div class="scheme-stepper"><button type="button" id="stakeMinus" aria-label="Decrease stake">−</button><input id="stake" type="number" min="0.35" max="10" step="0.01" value="1"><span>USD</span><button type="button" id="stakePlus" aria-label="Increase stake">+</button></div></div>
+   <div class="scheme-control"><label for="duration" id="durationLabel">Duration (ticks)</label><input id="duration" type="number" min="1" max="10" step="1" value="5"></div>
+   <div id="barrierField" class="scheme-control" style="display:none"><label for="barrier">Prediction digit (0–9)</label><input id="barrier" type="number" min="0" max="9" step="1" value="5"></div>
+   <div id="growthField" class="scheme-control" style="display:none"><label for="growthRate">Accumulator growth rate</label><select id="growthRate"><option value="0.01">1%</option><option value="0.02">2%</option><option value="0.03" selected>3%</option><option value="0.04">4%</option><option value="0.05">5%</option></select></div>
+   <div class="scheme-payout-note"><span>Order status</span><strong id="contractAvailability" aria-live="polite">Checking available contracts…</strong></div>
+   <div class="scheme-risk-note" id="realRiskNotice">Demo is selected by default. Real trades use your actual Deriv balance and can lose money.</div>
+   <button class="action buy-green scheme-buy-button" id="plan" type="button">↗ &nbsp; BUY</button>
+   <div class="notice scheme-result" id="planresult" aria-live="polite">Choose your account and contract, then tap BUY to place the trade.</div>
+   <div class="scheme-pnl"><div><span>Current trade P/L</span><strong id="tradeLivePnl">—</strong></div><div><span>Session closed P/L</span><strong id="tradeSessionPnl">0.00 USD</strong></div></div>
+  </aside>
  </div>
- <div class="digit-meta" id="digitStatus">Connecting to live Deriv tick data…</div>
-</div>
-
-<div class="notice"></div>
-<div class="row"><div><label for="accountType">Trading account</label><select id="accountType"><option value="demo" selected>Demo account · virtual funds</option><option value="real">Real account · real money</option></select></div><div><label for="symbol">Market</label><select id="symbol"><option value="R_10">Volatility 10 Index</option><option value="R_25">Volatility 25 Index</option><option value="R_50">Volatility 50 Index</option><option value="R_75">Volatility 75 Index</option><option value="R_100">Volatility 100 Index</option></select></div><div><label for="direction">Deriv contract type</label><select id="direction"><option value="CALL">Rise</option><option value="PUT">Fall</option><option value="DIGITOVER">Over</option><option value="DIGITUNDER">Under</option></select></div><div><label for="stake">Stake amount (USD)</label><input id="stake" type="number" min="0.35" max="10" step="0.01" value="1"></div><div><label for="duration" id="durationLabel">Duration (ticks)</label><input id="duration" type="number" min="1" max="10" step="1" value="5"></div><div id="barrierField" style="display:none"><label for="barrier">Prediction digit (0–9)</label><input id="barrier" type="number" min="0" max="9" step="1" value="5"></div><div id="growthField" style="display:none"><label for="growthRate">Accumulator growth rate</label><select id="growthRate"><option value="0.01">1%</option><option value="0.02">2%</option><option value="0.03" selected>3%</option><option value="0.04">4%</option><option value="0.05">5%</option></select></div></div>
-<div class="muted" id="contractAvailability" aria-live="polite">Checking available contracts for this market…</div>
-<button class="action buy-green" id="plan" type="button">BUY</button>
-<div class="notice" id="realRiskNotice">Demo is selected by default. Real trades use your actual Deriv balance and can lose money.</div>
-<div class="notice" id="planresult">Choose your account and contract, then tap BUY to place the trade.</div>
-<div class="panel" style="margin-top:16px;background:#0b1929">
- <h2>Trade profit / loss</h2>
- <div class="row">
-  <div><div class="muted">Current trade profit / loss</div><div class="metric" id="tradeLivePnl">—</div></div>
-  <div><div class="muted">Session closed profit / loss</div><div class="metric" id="tradeSessionPnl">0.00 USD</div></div>
- </div>
-</div>
-</div>
 </section>
 <section id="bot" class="content panel strader-bot bot-builder-page official-bot-tab">
  <style>
@@ -2483,5 +2524,23 @@ bulkPreview();</script><script id="strader-auth-gate">
 })();
 </script><script id="strader-top-balance-sync">(function(){const source=document.getElementById('balanceMetric');const target=document.getElementById('balanceMetricTop');if(!source||!target)return;const sync=()=>{const value=(source.textContent||'').trim();target.textContent=value&&value!=='—'?value+' USD':'— USD';};new MutationObserver(sync).observe(source,{childList:true,subtree:true,characterData:true});sync();})();</script>
 <div class="scheme-bottom-bar"><span>STRADER · TRADING WORKSPACE</span><span>Execution: READY</span><span>USD</span><button type="button" onclick="document.documentElement.requestFullscreen?.()" style="border:0;background:transparent;color:#52657a;cursor:pointer">⛶</button></div>
+<script id="strader-manual-stake-stepper">
+(function(){
+ const stake=document.getElementById('stake');
+ const minus=document.getElementById('stakeMinus');
+ const plus=document.getElementById('stakePlus');
+ if(!stake||!minus||!plus)return;
+ const adjust=(delta)=>{
+  const min=Number(stake.min)||0.35,max=Number(stake.max)||10,step=Number(stake.step)||0.01;
+  const current=Number(stake.value)||min;
+  const next=Math.min(max,Math.max(min,Math.round((current+delta)/step)*step));
+  stake.value=next.toFixed(2);
+  stake.dispatchEvent(new Event('input',{bubbles:true}));
+  stake.dispatchEvent(new Event('change',{bubbles:true}));
+ };
+ minus.addEventListener('click',()=>adjust(-0.1));
+ plus.addEventListener('click',()=>adjust(0.1));
+})();
+</script>
 </body>
 </html>
