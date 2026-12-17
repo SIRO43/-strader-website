@@ -2567,14 +2567,13 @@ bulkPreview();</script><script id="strader-auth-gate">
 (function(){
  const root=document.getElementById('manual'),type=document.getElementById('direction'),plan=document.getElementById('plan');
  const duration=document.getElementById('duration'),slider=document.getElementById('schemeDurationSlider'),durationValue=document.getElementById('schemeDurationValue');
- const barrier=document.getElementById('barrier'),picker=document.getElementById('schemeDigitPicker');
+ const barrier=document.getElementById('barrier'),barrierField=document.getElementById('barrierField'),picker=document.getElementById('schemeDigitPicker');
  const over=document.getElementById('schemeOverButton'),under=document.getElementById('schemeUnderButton');
  if(!root||!type||!plan)return;
  function syncMode(){
   const digit=['DIGITOVER','DIGITUNDER'].includes(type.value);
   root.classList.toggle('scheme-digit-mode',digit);
-  if(digit&&barrier){barrierField.style.display='block';}
-  if(!digit&&barrier){barrierField.style.display='none';}
+  if(barrierField)barrierField.style.display=digit?'block':'none';
   if(over)over.classList.toggle('selected',type.value==='DIGITOVER');
   if(under)under.classList.toggle('selected',type.value==='DIGITUNDER');
  }
